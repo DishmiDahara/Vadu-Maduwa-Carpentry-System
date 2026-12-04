@@ -58,12 +58,14 @@ public class Product {
     @Transient
     private Long categoryIdInput;
 
+    @Transient
     @JsonProperty("categoryId")
     public Long getCategoryId() {
         if (category != null) return category.getId();
         return categoryIdInput;
     }
 
+    @Transient
     @JsonProperty("categoryId")
     public void setCategoryId(Long categoryId) {
         this.categoryIdInput = categoryId;
