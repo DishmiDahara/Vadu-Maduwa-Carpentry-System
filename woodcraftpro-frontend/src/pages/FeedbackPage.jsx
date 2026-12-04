@@ -113,7 +113,11 @@ export default function FeedbackPage() {
       setSubmittedMessage(true);
       setNewFeedback({ name: '', location: '', rating: 5, comment: '' });
     } catch (err) {
-      setError(err.message || 'Could not submit your review right now. Please try again later.');
+      if (err?.isNetworkError) {
+        setError('Our review service is temporarily unavailable. Please try again shortly.');
+      } else {
+        setError(err.message || 'Could not submit your review right now. Please try again later.');
+      }
     } finally {
       setSubmitting(false);
     }

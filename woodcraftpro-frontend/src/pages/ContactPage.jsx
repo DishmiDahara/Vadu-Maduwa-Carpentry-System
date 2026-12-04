@@ -1,8 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { MapPin, Phone, Mail, Clock, Send, ExternalLink, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import {
+  MapPin,
+  Phone,
+  Mail,
+  Clock,
+  Send,
+  ExternalLink,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  MessageCircle
+} from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useWorkshopSettings } from '../context/WorkshopSettingsContext';
 import { api } from '../services/api';
+import { normalizeSriLankaPhone } from '../utils/workshopHelpers';
 
 export default function ContactPage({ selectedProduct }) {
   const { t } = useLanguage();
@@ -18,6 +30,7 @@ export default function ContactPage({ selectedProduct }) {
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [serverOffline, setServerOffline] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
@@ -31,13 +44,32 @@ export default function ContactPage({ selectedProduct }) {
     }
   }, [selectedProduct]);
 
+  const buildWhatsAppUrl = () => {
+    const workshopWa = normalizeSriLankaPhone(settings.whatsapp || settings.phone, '94773769849');
+    const lines = [
+      '*වඩු මඩුව (Wadu Maduwa) - Customer Inquiry*',
+      '',
+      `• *Name:* ${formData.name.trim() || '-'}`,
+      `• *Phone:* ${formData.phone.trim() || '-'}`,
+      formData.email.trim() ? `• *Email:* ${formData.email.trim()}` : null,
+      formData.productInterest.trim() ? `• *Interested In:* ${formData.productInterest.trim()}` : null,
+      '',
+      '*Message:*',
+      formData.message.trim() || '-'
+    ].filter((l) => l !== null);
+    return `https://wa.me/${workshopWa}?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setServerOffline(false);
+
     if (!formData.name.trim() || !formData.phone.trim() || !formData.message.trim()) {
       setError('Please fill in your name, phone number, and message.');
       return;
     }
+
     setSubmitting(true);
     try {
       await api.createInquiry({
@@ -50,7 +82,12 @@ export default function ContactPage({ selectedProduct }) {
       setSubmitted(true);
       setFormData({ name: '', email: '', phone: '', productInterest: '', message: '' });
     } catch (err) {
-      setError(err.message || 'Could not submit inquiry right now. Please try again or call our workshop directly.');
+      if (err?.isNetworkError) {
+        setServerOffline(true);
+        setError('Our online inquiry server is currently unavailable. Please send your message directly via WhatsApp or call our workshop below.');
+      } else {
+        setError(err.message || 'Could not submit inquiry right now. Please try again or contact us on WhatsApp.');
+      }
     } finally {
       setSubmitting(false);
     }
@@ -59,6 +96,8 @@ export default function ContactPage({ selectedProduct }) {
   const handleMapClick = () => {
     window.open(settings.mapsUrl || 'https://maps.app.goo.gl/yzoz7pPtRuo15tSK6', '_blank', 'noopener,noreferrer');
   };
+
+  const phoneClean = (settings.phone || '0773769849').replace(/\s+/g, '');
 
   return (
     <div className="bg-[#FBF8F3] text-[#2B190E] min-h-screen pb-16 pt-6">
@@ -103,7 +142,7 @@ export default function ContactPage({ selectedProduct }) {
               <div>
                 <h4 className="text-xs font-bold text-[#2B190E]">{t('phoneWhatsapp')}</h4>
                 <p className="text-xs text-[#7A6252] mt-0.5 font-semibold">
-                  <a href={`tel:${(settings.phone || '0773769849').replace(/\s+/g, '')}`} className="hover:text-[#8B5E3C]">
+                  <a href={`tel:${phoneClean}`} className="hover:text-[#8B5E3C]">
                     {settings.phone || '077 376 9849'} (Hotline / WhatsApp)
                   </a>
                 </p>
@@ -201,9 +240,38 @@ export default function ContactPage({ selectedProduct }) {
             ) : (
               <form onSubmit={handleSubmit} className="space-y-3">
                 {error && (
-                  <div role="alert" className="bg-red-50 border border-red-200 rounded-xl p-3 flex items-start gap-2 text-xs font-semibold text-red-700 animate-shake">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-500" />
-                    <span>{error}</span>
+                  <div
+                    role="alert"
+                    className={`rounded-xl p-3.5 space-y-2.5 text-xs border ${
+                      serverOffline
+                        ? 'bg-amber-50 border-amber-200 text-[#2B190E]'
+                        : 'bg-red-50 border-red-200 text-red-700 animate-shake'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2 font-semibold">
+                      <AlertCircle className={`w-4 h-4 shrink-0 mt-0.5 ${serverOffline ? 'text-amber-600' : 'text-red-500'}`} />
+                      <span>{error}</span>
+                    </div>
+                    {serverOffline && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <a
+                          href={buildWhatsAppUrl()}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex-1 min-w-[160px] bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-3 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>Send via WhatsApp</span>
+                        </a>
+                        <a
+                          href={`tel:${phoneClean}`}
+                          className="bg-white hover:bg-[#FAF4EB] text-[#2B190E] border border-[#E8DEC8] py-2 px-3 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <Phone className="w-3.5 h-3.5 text-[#8B5E3C]" />
+                          <span>Call {settings.phone || '077 376 9849'}</span>
+                        </a>
+                      </div>
+                    )}
                   </div>
                 )}
 
