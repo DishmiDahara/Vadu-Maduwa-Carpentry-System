@@ -1,24 +1,63 @@
-import React, { useState } from 'react';
-import { MapPin, Phone, Mail, Clock, Send, ExternalLink, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { MapPin, Phone, Mail, Clock, Send, ExternalLink, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useWorkshopSettings } from '../context/WorkshopSettingsContext';
+import { api } from '../services/api';
 
-export default function ContactPage({ selectedProduct, onOpenInquiry }) {
+export default function ContactPage({ selectedProduct }) {
   const { t } = useLanguage();
+  const { settings } = useWorkshopSettings();
+
+  const initialProductName = selectedProduct?.productName || selectedProduct?.title || '';
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
-    message: selectedProduct ? `I am inquiring about ${selectedProduct.productName || selectedProduct.title || 'a product'}.` : ''
+    productInterest: initialProductName,
+    message: initialProductName ? `I am inquiring about ${initialProductName}.` : ''
   });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    const productName = selectedProduct?.productName || selectedProduct?.title || '';
+    if (productName) {
+      setFormData((prev) => ({
+        ...prev,
+        productInterest: productName,
+        message: prev.message || `I am inquiring about ${productName}.`
+      }));
+    }
+  }, [selectedProduct]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    setError('');
+    if (!formData.name.trim() || !formData.phone.trim() || !formData.message.trim()) {
+      setError('Please fill in your name, phone number, and message.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await api.createInquiry({
+        customerName: formData.name.trim(),
+        customerPhone: formData.phone.trim(),
+        customerEmail: formData.email.trim() || null,
+        productInterest: formData.productInterest.trim() || null,
+        message: formData.message.trim()
+      });
+      setSubmitted(true);
+      setFormData({ name: '', email: '', phone: '', productInterest: '', message: '' });
+    } catch (err) {
+      setError(err.message || 'Could not submit inquiry right now. Please try again or call our workshop directly.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleMapClick = () => {
-    window.open('https://maps.app.goo.gl/yzoz7pPtRuo15tSK6', '_blank');
+    window.open(settings.mapsUrl || 'https://maps.app.goo.gl/yzoz7pPtRuo15tSK6', '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -33,10 +72,10 @@ export default function ContactPage({ selectedProduct, onOpenInquiry }) {
 
         {/* 3-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          
+
           {/* Column 1: Info (4 Cols) */}
           <div className="lg:col-span-4 bg-white border border-[#E8DEC8] rounded-2xl p-5 shadow-sm space-y-5">
-            
+
             <div className="flex items-start gap-3">
               <div className="w-9 h-9 rounded-xl bg-[#FAF4EB] text-[#8B5E3C] flex items-center justify-center shrink-0 border border-[#E8DEC8]">
                 <MapPin className="w-4 h-4" />
@@ -44,11 +83,12 @@ export default function ContactPage({ selectedProduct, onOpenInquiry }) {
               <div>
                 <h4 className="text-xs font-bold text-[#2B190E]">{t('address')}</h4>
                 <p className="text-xs text-[#7A6252] leading-relaxed mt-0.5 font-medium">
-                  {t('addressValue')}
+                  {settings.address || t('addressValue')}
                 </p>
                 <button
+                  type="button"
                   onClick={handleMapClick}
-                  className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-[#8B5E3C] hover:underline"
+                  className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-bold text-[#8B5E3C] hover:underline cursor-pointer"
                 >
                   <span>{t('openInMaps')}</span>
                   <ExternalLink className="w-3 h-3" />
@@ -62,8 +102,18 @@ export default function ContactPage({ selectedProduct, onOpenInquiry }) {
               </div>
               <div>
                 <h4 className="text-xs font-bold text-[#2B190E]">{t('phoneWhatsapp')}</h4>
-                <p className="text-xs text-[#7A6252] mt-0.5 font-semibold">077 376 9849 (Hotline / WhatsApp)</p>
-                <p className="text-xs text-[#7A6252] font-semibold">034 228 5162 (Office)</p>
+                <p className="text-xs text-[#7A6252] mt-0.5 font-semibold">
+                  <a href={`tel:${(settings.phone || '0773769849').replace(/\s+/g, '')}`} className="hover:text-[#8B5E3C]">
+                    {settings.phone || '077 376 9849'} (Hotline / WhatsApp)
+                  </a>
+                </p>
+                {settings.officePhone && (
+                  <p className="text-xs text-[#7A6252] font-semibold">
+                    <a href={`tel:${settings.officePhone.replace(/\s+/g, '')}`} className="hover:text-[#8B5E3C]">
+                      {settings.officePhone} (Office)
+                    </a>
+                  </p>
+                )}
               </div>
             </div>
 
@@ -73,7 +123,7 @@ export default function ContactPage({ selectedProduct, onOpenInquiry }) {
               </div>
               <div>
                 <h4 className="text-xs font-bold text-[#2B190E]">{t('email')}</h4>
-                <p className="text-xs text-[#7A6252] mt-0.5">info@wadumaduwa.lk</p>
+                <p className="text-xs text-[#7A6252] mt-0.5">{settings.email || 'info@wadumaduwa.lk'}</p>
               </div>
             </div>
 
@@ -83,8 +133,8 @@ export default function ContactPage({ selectedProduct, onOpenInquiry }) {
               </div>
               <div>
                 <h4 className="text-xs font-bold text-[#2B190E]">{t('workingHours')}</h4>
-                <p className="text-xs text-[#7A6252] mt-0.5">{t('workingHoursValue')}</p>
-                <p className="text-[10px] text-red-500 font-semibold mt-0.5">{t('sundayClosed')}</p>
+                <p className="text-xs text-[#7A6252] mt-0.5">{settings.openingHours || t('workingHoursValue')}</p>
+                <p className="text-[10px] text-red-500 font-semibold mt-0.5">{settings.sundayNote || t('sundayClosed')}</p>
               </div>
             </div>
 
@@ -98,7 +148,7 @@ export default function ContactPage({ selectedProduct, onOpenInquiry }) {
               </div>
               <h3 className="text-lg font-extrabold font-heading text-white">{t('workshopLocation')}</h3>
               <p className="text-xs text-amber-200/70 leading-relaxed font-medium">
-                {t('addressValue')}
+                {settings.address || t('addressValue')}
               </p>
             </div>
 
@@ -134,12 +184,29 @@ export default function ContactPage({ selectedProduct, onOpenInquiry }) {
             <h3 className="text-base font-extrabold text-[#2B190E]">{t('sendMessage')}</h3>
 
             {submitted ? (
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-4 text-center space-y-2">
-                <CheckCircle2 className="w-7 h-7 text-emerald-600 mx-auto" />
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-5 text-center space-y-2.5">
+                <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
                 <p className="text-xs font-bold text-emerald-800">{t('messageSentSuccess')}</p>
+                <p className="text-[11px] text-emerald-700">
+                  Our workshop team has received your inquiry and will contact you shortly.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSubmitted(false)}
+                  className="mt-2 inline-block text-xs font-bold text-[#8B5E3C] underline cursor-pointer"
+                >
+                  Send another inquiry
+                </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-3">
+                {error && (
+                  <div role="alert" className="bg-red-50 border border-red-200 rounded-xl p-3 flex items-start gap-2 text-xs font-semibold text-red-700 animate-shake">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-500" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-bold text-[#2B190E] mb-1">{t('yourName')}</label>
                   <input
@@ -156,6 +223,7 @@ export default function ContactPage({ selectedProduct, onOpenInquiry }) {
                   <input
                     type="tel"
                     required
+                    placeholder="e.g. 077 123 4567"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     className="w-full px-3 py-2 bg-[#FAF8F3] border border-[#E8DEC8] rounded-xl text-xs text-[#2B190E] outline-none focus:border-[#8B5E3C]"
@@ -172,6 +240,18 @@ export default function ContactPage({ selectedProduct, onOpenInquiry }) {
                   />
                 </div>
 
+                {formData.productInterest && (
+                  <div>
+                    <label className="block text-xs font-bold text-[#2B190E] mb-1">Interested Product / Category</label>
+                    <input
+                      type="text"
+                      value={formData.productInterest}
+                      onChange={(e) => setFormData({ ...formData, productInterest: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#FAF8F3] border border-[#E8DEC8] rounded-xl text-xs text-[#2B190E] outline-none focus:border-[#8B5E3C]"
+                    />
+                  </div>
+                )}
+
                 <div>
                   <label className="block text-xs font-bold text-[#2B190E] mb-1">{t('projectDetails')}</label>
                   <textarea
@@ -185,10 +265,11 @@ export default function ContactPage({ selectedProduct, onOpenInquiry }) {
 
                 <button
                   type="submit"
-                  className="w-full bg-[#3D2415] hover:bg-[#8B5E3C] text-white py-2.5 rounded-xl font-bold text-xs transition-all shadow flex items-center justify-center gap-2 cursor-pointer"
+                  disabled={submitting}
+                  className="w-full bg-[#3D2415] hover:bg-[#8B5E3C] text-white py-2.5 rounded-xl font-bold text-xs transition-all shadow flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{t('submitBtn')}</span>
+                  {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                  <span>{submitting ? 'Sending...' : t('submitBtn')}</span>
                 </button>
               </form>
             )}

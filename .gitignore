@@ -2,7 +2,14 @@
 node_modules/
 dist/
 dist-ssr/
+woodcraftpro-frontend/woodcraftpro-frontend/
 *.local
+.env
+.env.*
+
+# Uploaded runtime files
+uploads/
+woodcraftpro-backend/uploads/
 
 # Database folder (sensitive SQL files)
 database/

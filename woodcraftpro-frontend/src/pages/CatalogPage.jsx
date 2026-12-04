@@ -1,21 +1,35 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Search } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { api, resolveMediaUrl } from '../services/api';
 
 export default function CatalogPage({ onSelectProductForQuote, onOpenInquiry }) {
   const { t } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortBy, setSortBy] = useState('name');
+  const [sortBy, setSortBy] = useState('featured');
+  const [serverProducts, setServerProducts] = useState(null);
+  const [serverCategories, setServerCategories] = useState([]);
 
-  const categories = [
-    t('allProducts'),
-    t('catDoors'),
-    t('catPantry'),
-    t('catStaircases')
-  ];
+  useEffect(() => {
+    let active = true;
+    Promise.all([api.getProducts(), api.getCategories()])
+      .then(([prods, cats]) => {
+        if (!active) return;
+        if (Array.isArray(prods) && prods.length > 0) {
+          setServerProducts(prods.filter((p) => p.available !== false));
+        }
+        if (Array.isArray(cats) && cats.length > 0) {
+          setServerCategories(cats);
+        }
+      })
+      .catch(() => {
+        // Keep built-in showcase catalog if backend is unreachable
+      });
+    return () => { active = false; };
+  }, []);
 
-  const defaultCarpentryProducts = [
+  const defaultCarpentryProducts = useMemo(() => [
     { id: '1', title: 'Carved Solid Teak Main Door', category: t('catDoors'), image: '/images/doors/IMG_6930.PNG' },
     { id: '2', title: 'Seasoned Mahogany Bedroom Door', category: t('catDoors'), image: '/images/doors/IMG_7104.PNG' },
     { id: 'd3', title: 'Heavy Timber Double Entrance Door', category: t('catDoors'), image: '/images/doors/IMG_6936.PNG' },
@@ -66,18 +80,59 @@ export default function CatalogPage({ onSelectProductForQuote, onOpenInquiry }) 
     { id: '27', title: 'Sleek Finger-Pull Handleless Modern Kitchen', category: t('catPantry'), image: '/images/cupboards/IMG_7202.PNG' },
     { id: '28', title: 'Pantry Tall Multi-Shelf Vertical Larder System', category: t('catPantry'), image: '/images/cupboards/IMG_7204.PNG' },
     { id: '29', title: 'High-Gloss Polyurethane Luxury Pantry Suite', category: t('catPantry'), image: '/images/cupboards/IMG_7205.PNG' }
-  ];
+  ], [t]);
 
-  // Filtering & Sorting
-  const filteredProducts = defaultCarpentryProducts
-    .filter(p => {
-      const matchesCat = selectedCategory === 'All' || selectedCategory === t('allProducts') || p.category === selectedCategory;
-      const matchesSearch = p.title.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesCat && matchesSearch;
-    })
-    .sort((a, b) => {
-      return a.title.localeCompare(b.title);
-    });
+  const activeProducts = useMemo(() => {
+    if (serverProducts && serverProducts.length > 0) {
+      return serverProducts.map((p) => ({
+        id: p.id,
+        title: p.productName || 'Custom Woodwork',
+        productName: p.productName || 'Custom Woodwork',
+        category: p.category?.categoryName || 'Custom Furniture',
+        woodType: p.woodType || '',
+        description: p.description || '',
+        featured: Boolean(p.featured),
+        displayOrder: Number(p.displayOrder) || 0,
+        image: resolveMediaUrl(p.imageUrl) || '/images/doors/IMG_6930.PNG'
+      }));
+    }
+    return defaultCarpentryProducts;
+  }, [serverProducts, defaultCarpentryProducts]);
+
+  const categories = useMemo(() => {
+    if (serverProducts && serverProducts.length > 0) {
+      const catNames = serverCategories.length > 0
+        ? serverCategories.map((c) => c.categoryName)
+        : Array.from(new Set(activeProducts.map((p) => p.category)));
+      return [t('allProducts'), ...catNames];
+    }
+    return [t('allProducts'), t('catDoors'), t('catPantry'), t('catStaircases')];
+  }, [serverProducts, serverCategories, activeProducts, t]);
+
+  const filteredProducts = useMemo(() => {
+    return activeProducts
+      .filter((p) => {
+        const matchesCat = selectedCategory === 'All' || selectedCategory === t('allProducts') || p.category === selectedCategory;
+        const q = searchQuery.toLowerCase();
+        const matchesSearch = !q || p.title.toLowerCase().includes(q) || (p.woodType || '').toLowerCase().includes(q);
+        return matchesCat && matchesSearch;
+      })
+      .sort((a, b) => {
+        if (sortBy === 'featured') {
+          if (Boolean(b.featured) !== Boolean(a.featured)) return b.featured ? 1 : -1;
+          if ((a.displayOrder || 0) !== (b.displayOrder || 0)) return (a.displayOrder || 0) - (b.displayOrder || 0);
+        }
+        return a.title.localeCompare(b.title);
+      });
+  }, [activeProducts, selectedCategory, searchQuery, sortBy, t]);
+
+  const handleProductInquiry = (product) => {
+    if (onSelectProductForQuote) {
+      onSelectProductForQuote(product);
+    } else if (onOpenInquiry) {
+      onOpenInquiry();
+    }
+  };
 
   return (
     <div className="bg-[#FBF8F3] text-[#2B190E] min-h-screen pb-16 pt-6 w-full">
@@ -109,6 +164,7 @@ export default function CatalogPage({ onSelectProductForQuote, onOpenInquiry }) 
                 onChange={(e) => setSortBy(e.target.value)}
                 className="bg-white border border-[#E8DEC8] text-[#2B190E] text-xs font-bold rounded-xl px-3 py-2 outline-none focus:border-[#8B5E3C]"
               >
+                <option value="featured">Featured</option>
                 <option value="name">{t('nameAZ')}</option>
               </select>
             </div>
@@ -117,8 +173,8 @@ export default function CatalogPage({ onSelectProductForQuote, onOpenInquiry }) 
 
         {/* Main Grid */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
-          
-          {/* Sidebar - Fixed/Sticky while scrolling catalog */}
+
+          {/* Sidebar */}
           <div className="md:col-span-3 xl:col-span-2 md:sticky md:top-24 lg:top-28 self-start z-20 bg-white border border-[#E8DEC8] rounded-2xl p-4 space-y-1 shadow-sm">
             <h3 className="text-xs font-bold text-[#7A6252] uppercase tracking-wider px-3 py-2 mb-1">{t('categories')}</h3>
             {categories.map((cat) => {
@@ -126,6 +182,7 @@ export default function CatalogPage({ onSelectProductForQuote, onOpenInquiry }) 
               return (
                 <button
                   key={cat}
+                  type="button"
                   onClick={() => setSelectedCategory(cat === t('allProducts') ? 'All' : cat)}
                   className={`w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-between cursor-pointer ${
                     isSelected
@@ -145,15 +202,26 @@ export default function CatalogPage({ onSelectProductForQuote, onOpenInquiry }) 
             {filteredProducts.length > 0 ? (
               filteredProducts.map((p) => (
                 <div key={p.id} className="bg-white border border-[#E8DEC8] rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-                  <div className="h-48 sm:h-52 overflow-hidden bg-[#FAF4EB]">
+                  <div className="h-48 sm:h-52 overflow-hidden bg-[#FAF4EB] relative">
                     <img src={p.image} alt={p.title} className="w-full h-full object-cover hover:scale-105 transition-transform duration-500" />
+                    {p.featured && (
+                      <span className="absolute top-2 left-2 bg-amber-500 text-[#180E07] text-[10px] font-black px-2 py-0.5 rounded-md shadow">
+                        Featured
+                      </span>
+                    )}
                   </div>
-                  <div className="p-4 space-y-2">
-                    <span className="text-[10px] font-bold text-[#8B5E3C] bg-[#FAF4EB] px-2 py-0.5 rounded-md">{p.category}</span>
-                    <h3 className="font-bold text-sm text-[#2B190E] line-clamp-1">{p.title}</h3>
+                  <div className="p-4 space-y-2 flex-1 flex flex-col justify-between">
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold text-[#8B5E3C] bg-[#FAF4EB] px-2 py-0.5 rounded-md">{p.category}</span>
+                      <h3 className="font-bold text-sm text-[#2B190E] line-clamp-2">{p.title}</h3>
+                      {p.woodType && (
+                        <p className="text-[11px] text-[#7A6252]">{p.woodType}</p>
+                      )}
+                    </div>
                     <div className="pt-2 border-t border-[#E8DEC8]">
                       <button
-                        onClick={onOpenInquiry}
+                        type="button"
+                        onClick={() => handleProductInquiry(p)}
                         className="w-full bg-[#3D2415] hover:bg-[#8B5E3C] text-white py-2 rounded-xl text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
                       >
                         {t('inquireQuote')}

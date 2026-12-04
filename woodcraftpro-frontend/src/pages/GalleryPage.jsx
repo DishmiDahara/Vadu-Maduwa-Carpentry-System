@@ -1,21 +1,31 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Eye, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { api, resolveMediaUrl } from '../services/api';
 
 export default function GalleryPage() {
   const { t } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [serverGallery, setServerGallery] = useState(null);
 
-  const categories = [
-    { key: 'All', label: t('all') },
-    { key: t('catDoors'), label: t('catDoors'), count: 33 },
-    { key: t('catPantry'), label: t('catPantry'), count: 22 },
-    { key: t('catStaircases'), label: t('catStaircases'), count: 16 }
-  ];
+  useEffect(() => {
+    let active = true;
+    api.getGallery()
+      .then((items) => {
+        if (!active) return;
+        if (Array.isArray(items) && items.length > 0) {
+          setServerGallery(items);
+        }
+      })
+      .catch(() => {
+        // Retain built-in workshop gallery when backend is unreachable
+      });
+    return () => { active = false; };
+  }, []);
 
-  const galleryPhotos = [
-    // AUTHENTIC WORKSHOP WOODEN DOORS (Each door displayed as an individual card)
+  const fallbackGalleryPhotos = useMemo(() => [
+    // AUTHENTIC WORKSHOP WOODEN DOORS
     { id: 'd1', title: 'Carved Teak Traditional Main Entrance Door', category: t('catDoors'), image: '/images/doors/IMG_6930.PNG' },
     { id: 'd2', title: 'Solid Mahogany Fluted Arch Room Door', category: t('catDoors'), image: '/images/doors/IMG_6931.PNG' },
     { id: 'd3', title: 'Double Sash Heritage Verandah Door', category: t('catDoors'), image: '/images/doors/IMG_6932.jpg' },
@@ -72,7 +82,7 @@ export default function GalleryPage() {
     { id: 'd32', title: 'Artisan Carved Single Entrance Door', category: t('catDoors'), image: '/images/doors/D027E213-2136-4E54-84B3-658AED56AB74.jpg' },
     { id: 'd33', title: 'Modern Clean-Line Interior Door', category: t('catDoors'), image: '/images/doors/F3A24679-4C1D-45C5-A741-00C8ABBEE902.jpg' },
 
-    // 22 AUTHENTIC WORKSHOP PANTRY CUPBOARDS FROM "images\wadu maduwa\Wadu maduwa 2"
+    // PANTRY CUPBOARDS
     { id: 'p1', title: 'Modular L-Shape Teak Pantry Suite', category: t('catPantry'), image: '/images/cupboards/IMG_7175.PNG' },
     { id: 'p2', title: 'Luxury Mahogany Pantry & Wine Rack', category: t('catPantry'), image: '/images/cupboards/IMG_7176.PNG' },
     { id: 'p3', title: 'Solid Wood Pantry with Plate Rack', category: t('catPantry'), image: '/images/cupboards/IMG_7177.PNG' },
@@ -96,7 +106,7 @@ export default function GalleryPage() {
     { id: 'p21', title: 'Pantry Tall Larder Storage System', category: t('catPantry'), image: '/images/cupboards/IMG_7204.PNG' },
     { id: 'p22', title: 'High-Gloss Luxury Pantry Cupboard Finish', category: t('catPantry'), image: '/images/cupboards/IMG_7205.PNG' },
 
-    // 16 AUTHENTIC WORKSHOP STAIRCASES & RAILINGS FROM "images\wadu maduwa\Wadu maduwa 3"
+    // STAIRCASES & RAILINGS
     { id: 's1', title: 'Solid Teak Floating Tread Staircase', category: t('catStaircases'), image: '/images/stairs/IMG_7160.PNG' },
     { id: 's2', title: 'Grand Curved Mahogany Staircase Suite', category: t('catStaircases'), image: '/images/stairs/IMG_7161.PNG' },
     { id: 's3', title: 'Classic Turned Baluster Timber Railing', category: t('catStaircases'), image: '/images/stairs/IMG_7162.PNG' },
@@ -113,11 +123,40 @@ export default function GalleryPage() {
     { id: 's14', title: 'High-Gloss Polished Teak Landing Cladding', category: t('catStaircases'), image: '/images/stairs/IMG_7173.PNG' },
     { id: 's15', title: 'Continuous Curved Ramp & Handrail System', category: t('catStaircases'), image: '/images/stairs/IMG_7174.PNG' },
     { id: 's16', title: 'Crafted Hardwood Interior Staircase & Railing', category: t('catStaircases'), image: '/images/stairs/IMG_7203.PNG' }
-  ];
+  ], [t]);
+
+  const galleryPhotos = useMemo(() => {
+    if (serverGallery && serverGallery.length > 0) {
+      return serverGallery.map((g) => ({
+        id: g.id,
+        title: g.title || 'Workshop Project',
+        category: g.category || 'Wooden Doors',
+        image: resolveMediaUrl(g.imageUrl) || '/images/doors/IMG_6930.PNG',
+        description: g.description || '',
+        completedDate: g.completedDate || ''
+      }));
+    }
+    return fallbackGalleryPhotos;
+  }, [serverGallery, fallbackGalleryPhotos]);
+
+  const categories = useMemo(() => {
+    const counts = new Map();
+    galleryPhotos.forEach((p) => {
+      counts.set(p.category, (counts.get(p.category) || 0) + 1);
+    });
+    return [
+      { key: 'All', label: t('all'), count: galleryPhotos.length },
+      ...Array.from(counts.entries()).map(([cat, count]) => ({
+        key: cat,
+        label: cat,
+        count
+      }))
+    ];
+  }, [galleryPhotos, t]);
 
   const filteredPhotos = selectedCategory === 'All'
     ? galleryPhotos
-    : galleryPhotos.filter(p => p.category === selectedCategory);
+    : galleryPhotos.filter((p) => p.category === selectedCategory);
 
   const activePhoto = lightboxIndex !== null ? filteredPhotos[lightboxIndex] : null;
 
@@ -132,7 +171,7 @@ export default function GalleryPage() {
             <p className="text-xs sm:text-sm text-[#7A6252] mt-0.5 font-medium">{t('gallerySubtitle')}</p>
           </div>
           <div className="text-xs font-bold text-[#8B5E3C] bg-[#FAF4EB] border border-[#E8DEC8] px-3.5 py-1.5 rounded-xl self-start sm:self-auto">
-            Showing {filteredPhotos.length} {selectedCategory === 'All' ? 'Workshop Projects' : selectedCategory + ' Photos'}
+            Showing {filteredPhotos.length} {selectedCategory === 'All' ? 'Workshop Projects' : `${selectedCategory} Photos`}
           </div>
         </div>
 
@@ -143,7 +182,8 @@ export default function GalleryPage() {
             return (
               <button
                 key={cat.key}
-                onClick={() => setSelectedCategory(cat.key)}
+                type="button"
+                onClick={() => { setSelectedCategory(cat.key); setLightboxIndex(null); }}
                 className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   isSel
                     ? 'bg-[#3D2415] text-white shadow-sm'
@@ -151,7 +191,7 @@ export default function GalleryPage() {
                 }`}
               >
                 <span>{cat.label}</span>
-                {cat.count && (
+                {cat.count > 0 && (
                   <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${
                     isSel ? 'bg-[#8B5E3C] text-white' : 'bg-[#FAF4EB] text-[#8B5E3C]'
                   }`}>
@@ -198,9 +238,9 @@ export default function GalleryPage() {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
           onClick={() => setLightboxIndex(null)}
         >
-          <div 
+          <div
             className="relative max-w-5xl lg:max-w-6xl xl:max-w-7xl w-full bg-[#1D1109] border border-[#4A2E1B] rounded-2xl overflow-hidden shadow-2xl p-3 sm:p-4 text-white space-y-3"
-            onClick={e => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className="flex items-center justify-between pb-2 border-b border-[#3D2415]">
@@ -216,6 +256,7 @@ export default function GalleryPage() {
                 </h3>
               </div>
               <button
+                type="button"
                 onClick={() => setLightboxIndex(null)}
                 className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
               >
@@ -225,16 +266,17 @@ export default function GalleryPage() {
 
             {/* Main Image with Navigation Arrows */}
             <div className="relative flex items-center justify-center bg-black/50 rounded-xl overflow-hidden min-h-[50vh] max-h-[72vh]">
-              <img 
-                src={activePhoto.image} 
-                alt={activePhoto.title} 
-                className="w-full h-auto max-h-[72vh] object-contain" 
+              <img
+                src={activePhoto.image}
+                alt={activePhoto.title}
+                className="w-full h-auto max-h-[72vh] object-contain"
               />
 
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setLightboxIndex(prev => (prev === 0 ? filteredPhotos.length - 1 : prev - 1));
+                  setLightboxIndex((prev) => (prev === 0 ? filteredPhotos.length - 1 : prev - 1));
                 }}
                 className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition-all cursor-pointer border border-white/20"
                 title="Previous photo"
@@ -243,9 +285,10 @@ export default function GalleryPage() {
               </button>
 
               <button
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setLightboxIndex(prev => (prev === filteredPhotos.length - 1 ? 0 : prev + 1));
+                  setLightboxIndex((prev) => (prev === filteredPhotos.length - 1 ? 0 : prev + 1));
                 }}
                 className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 hover:bg-black/90 text-white flex items-center justify-center transition-all cursor-pointer border border-white/20"
                 title="Next photo"
@@ -256,11 +299,14 @@ export default function GalleryPage() {
 
             {/* Details Footer */}
             <div className="flex items-center justify-between pt-1">
-              <h3 className="font-bold text-xs sm:text-sm text-amber-200">
-                {activePhoto.title}
-              </h3>
+              <div>
+                <h3 className="font-bold text-xs sm:text-sm text-amber-200">{activePhoto.title}</h3>
+                {activePhoto.description && (
+                  <p className="text-[11px] text-amber-200/70 mt-0.5">{activePhoto.description}</p>
+                )}
+              </div>
               <span className="text-[11px] text-gray-400">
-                {activePhoto.category}
+                {activePhoto.completedDate || activePhoto.category}
               </span>
             </div>
 

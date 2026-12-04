@@ -1,20 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
-  RotateCw,
-  RotateCcw,
-  Play,
-  Pause,
   Upload,
   Trash2,
   ChevronRight,
-  ChevronLeft,
   HelpCircle,
-  Maximize2,
-  ZoomIn,
-  ZoomOut,
-  MoveHorizontal,
   MessageSquare,
-  Info,
   X,
   CheckCircle2,
   AlertCircle,
@@ -23,103 +13,51 @@ import {
   User,
   Building,
   FileText,
-  Sparkles,
-  Camera,
-  Boxes,
-  Compass
+  Mail,
+  Calendar,
+  Hash,
+  Loader2
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
-import { api } from '../services/api';
+import { useWorkshopSettings } from '../context/WorkshopSettingsContext';
+import { api, resolveMediaUrl } from '../services/api';
+import { SRI_LANKA_DISTRICTS, normalizeSriLankaPhone } from '../utils/workshopHelpers';
 
-export default function CustomOrderPage({ setActiveTab }) {
+export default function CustomOrderPage() {
   const { t } = useLanguage();
+  const { settings } = useWorkshopSettings();
 
   // Customization Form State
   const [selectedWork, setSelectedWork] = useState('door');
   const [woodType, setWoodType] = useState('teak');
   const [finish, setFinish] = useState('natural');
-  const [length, setLength] = useState(210);
-  const [width, setWidth] = useState(105);
-  const [height, setHeight] = useState(4);
-  const [activeThumb, setActiveThumb] = useState(0);
+  const [lengthCm, setLengthCm] = useState(210);
+  const [widthCm, setWidthCm] = useState(105);
+  const [thicknessCm, setThicknessCm] = useState(4);
+  const [quantity, setQuantity] = useState(1);
 
-  // Design Source: Customer Uploaded Design Photo
-  const [designSource, setDesignSource] = useState('uploaded');
+  // Design Source: Customer Uploaded Design Photo (persisted on server)
   const [uploadedDesign, setUploadedDesign] = useState(null);
-
-  // Sample pre-configured customer designs for 1-click 3D testing across product categories
-  const sampleDesigns = [
-    {
-      name: 'Carved Solid Teak Entrance Door',
-      category: 'door',
-      url: '/images/doors/IMG_6930.PNG',
-      desc: '3D Door Model • Multi-part stiles, rails & arch relief'
-    },
-    {
-      name: 'Modular Teak Pantry Cupboard',
-      category: 'pantry',
-      url: '/images/cupboards/IMG_7175.PNG',
-      desc: '3D Pantry Model • Upper & lower cabinets, drawers & sink'
-    },
-    {
-      name: 'Double Casement Wooden Window',
-      category: 'window',
-      url: '/images/doors/IMG_6933.PNG',
-      desc: '3D Window Model • Frame, glass panes, mullions & sashes'
-    },
-    {
-      name: 'Handcrafted Teak Staircase & Rail',
-      category: 'staircase',
-      url: '/images/stairs/IMG_7160.PNG',
-      desc: '3D Staircase Model • Steps, risers, balusters & handrails'
-    },
-    {
-      name: '3-Door Solid Teak Wardrobe',
-      category: 'wardrobe',
-      url: '/images/cupboards/IMG_7177.PNG',
-      desc: '3D Wardrobe Model • 3 doors, drawers & interior hanging rod'
-    }
-  ];
-
-  // Inspection View Mode: '3d' (Volumetric 3D Model with all angles) or 'photos' (Workshop Archive Photos)
-  const [viewMode, setViewMode] = useState('3d');
-
-  // 360 Interactive Viewer State
-  const [rotationAngle, setRotationAngle] = useState(0);
-  const [isAutoRotating, setIsAutoRotating] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStartX, setDragStartX] = useState(0);
-  const [dragStartAngle, setDragStartAngle] = useState(0);
-  const [isStudioOpen, setIsStudioOpen] = useState(false);
-  const [zoomLevel, setZoomLevel] = useState(1);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadNotice, setUploadNotice] = useState('');
 
   // USER DETAILS STATE
   const [userName, setUserName] = useState('');
+  const [userEmail, setUserEmail] = useState('');
   const [userAddress, setUserAddress] = useState('');
   const [userDistrict, setUserDistrict] = useState('');
   const [userPhone, setUserPhone] = useState('');
+  const [preferredCompletionDate, setPreferredCompletionDate] = useState('');
   const [orderDescription, setOrderDescription] = useState('');
 
-  // Validation & Success Modal State
+  // Validation, Submitting & Success Modal State
   const [validationError, setValidationError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [savedOrderInfo, setSavedOrderInfo] = useState(null);
 
   // Modals / Selection Drawers
   const [activeModal, setActiveModal] = useState(null);
-
-  // Uploaded Reference Images
-  const [uploads, setUploads] = useState([
-    { id: 1, name: 'door_sketch.jpg', url: '/images/doors/IMG_6930.PNG' },
-    { id: 2, name: 'pantry_idea.jpg', url: '/images/cupboards/IMG_7175.PNG' }
-  ]);
-
-  const sriLankaDistricts = [
-    'Ampara', 'Anuradhapura', 'Badulla', 'Batticaloa', 'Colombo',
-    'Galle', 'Gampaha', 'Hambantota', 'Jaffna', 'Kalutara',
-    'Kandy', 'Kegalle', 'Kilinochchi', 'Kurunegala', 'Mannar',
-    'Matale (Dambulla)', 'Matara', 'Moneragala', 'Mullaitivu', 'Nuwara Eliya',
-    'Polonnaruwa', 'Puttalam', 'Ratnapura', 'Trincomalee', 'Vavuniya'
-  ];
 
   // All 10 Major Carpentry Product Categories
   const carpentryOptions = [
@@ -150,160 +88,17 @@ export default function CustomOrderPage({ setActiveTab }) {
     { id: 'walnut', name: 'Dark Walnut Stain', desc: 'Rich dark espresso wood stain' }
   ];
 
-  // Selected customization options
-  const currentWork = carpentryOptions.find(f => f.id === selectedWork) || carpentryOptions[0];
-  const currentWood = woodOptions.find(w => w.id === woodType) || woodOptions[0];
-  const currentFinish = finishOptions.find(fo => fo.id === finish) || finishOptions[0];
+  const currentWork = carpentryOptions.find((f) => f.id === selectedWork) || carpentryOptions[0];
+  const currentWood = woodOptions.find((w) => w.id === woodType) || woodOptions[0];
+  const currentFinish = finishOptions.find((fo) => fo.id === finish) || finishOptions[0];
 
-  // Dynamic authentic workshop images mapped per category
-  const previewImagesMap = {
-    door: [
-      '/images/doors/IMG_6930.PNG',
-      '/images/doors/IMG_6931.PNG',
-      '/images/doors/IMG_6934.PNG',
-      '/images/doors/IMG_6935.PNG'
-    ],
-    pantry: [
-      '/images/cupboards/IMG_7175.PNG',
-      '/images/cupboards/IMG_7176.PNG',
-      '/images/cupboards/IMG_7177.PNG',
-      '/images/cupboards/IMG_7178.PNG'
-    ],
-    kitchen_cabinet: [
-      '/images/cupboards/IMG_7176.PNG',
-      '/images/cupboards/IMG_7175.PNG',
-      '/images/cupboards/IMG_7178.PNG',
-      '/images/cupboards/IMG_7177.PNG'
-    ],
-    window: [
-      '/images/doors/IMG_6933.PNG',
-      '/images/doors/IMG_6930.PNG',
-      '/images/doors/IMG_6931.PNG',
-      '/images/doors/IMG_6935.PNG'
-    ],
-    staircase: [
-      '/images/stairs/IMG_7160.PNG',
-      '/images/stairs/IMG_7161.PNG',
-      '/images/stairs/IMG_7162.PNG',
-      '/images/stairs/IMG_7163.PNG'
-    ],
-    wardrobe: [
-      '/images/cupboards/IMG_7177.PNG',
-      '/images/cupboards/IMG_7178.PNG',
-      '/images/cupboards/IMG_7175.PNG',
-      '/images/doors/IMG_6930.PNG'
-    ],
-    bedroom_cupboard: [
-      '/images/cupboards/IMG_7178.PNG',
-      '/images/cupboards/IMG_7177.PNG',
-      '/images/cupboards/IMG_7176.PNG',
-      '/images/doors/IMG_6931.PNG'
-    ],
-    table: [
-      '/images/cupboards/IMG_7175.PNG',
-      '/images/stairs/IMG_7160.PNG',
-      '/images/doors/IMG_6934.PNG',
-      '/images/cupboards/IMG_7176.PNG'
-    ],
-    chair: [
-      '/images/doors/IMG_6931.PNG',
-      '/images/doors/IMG_6930.PNG',
-      '/images/stairs/IMG_7161.PNG',
-      '/images/cupboards/IMG_7177.PNG'
-    ],
-    custom_furniture: [
-      '/images/stairs/IMG_7163.PNG',
-      '/images/cupboards/IMG_7175.PNG',
-      '/images/doors/IMG_6930.PNG',
-      '/images/stairs/IMG_7160.PNG'
-    ]
-  };
+  const activeDesignPreview = uploadedDesign
+    ? (uploadedDesign.serverUrl ? resolveMediaUrl(uploadedDesign.serverUrl) : uploadedDesign.previewUrl)
+    : currentWork.img;
 
-  const previewImages = previewImagesMap[selectedWork] || [
-    currentWork.img,
-    '/images/doors/IMG_6930.PNG',
-    '/images/cupboards/IMG_7175.PNG',
-    '/images/stairs/IMG_7160.PNG'
-  ];
-
-  // Active 3D Design Texture & Title (Works for both customer uploaded photos and catalogue designs)
-  const activeDesignImage = designSource === 'uploaded' && uploadedDesign
-    ? uploadedDesign.url
-    : (previewImages[activeThumb] || currentWork.img);
-
-  const activeDesignTitle = designSource === 'uploaded' && uploadedDesign
+  const activeDesignTitle = uploadedDesign
     ? (uploadedDesign.name || 'Custom Uploaded Design')
     : currentWork.name;
-
-  // Auto-rotation timer for 360 preview
-  useEffect(() => {
-    let interval = null;
-    if (isAutoRotating && !isDragging) {
-      interval = setInterval(() => {
-        setRotationAngle(prev => (prev + 1) % 360);
-      }, 30);
-    }
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isAutoRotating, isDragging]);
-
-  // Pointer drag to rotate handlers (Mouse & Touch)
-  const handlePointerDown = (e) => {
-    // If user clicked any button, thumbnail, or interactive control, do not drag
-    if (e.target.closest('button') || e.target.closest('.no-drag') || e.target.closest('input')) {
-      return;
-    }
-    setIsDragging(true);
-    setDragStartX(e.clientX);
-    setDragStartAngle(rotationAngle);
-    if (e.currentTarget.setPointerCapture) {
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch (err) {}
-    }
-  };
-
-  const handlePointerMove = (e) => {
-    if (!isDragging) return;
-    const deltaX = e.clientX - dragStartX;
-    const newAngle = Math.round((dragStartAngle + deltaX * 0.75) % 360 + 360) % 360;
-    setRotationAngle(newAngle);
-  };
-
-  const handlePointerUp = (e) => {
-    if (isDragging) {
-      setIsDragging(false);
-      if (e.currentTarget.releasePointerCapture) {
-        try {
-          e.currentTarget.releasePointerCapture(e.pointerId);
-        } catch (err) {}
-      }
-    }
-  };
-
-  const toggleAutoRotate = (e) => {
-    e?.stopPropagation();
-    setIsAutoRotating(prev => !prev);
-  };
-
-  const handleRotateLeft = (e) => {
-    e?.stopPropagation();
-    setIsAutoRotating(false);
-    setRotationAngle(prev => (prev - 15 + 360) % 360);
-  };
-
-  const handleRotateRight = (e) => {
-    e?.stopPropagation();
-    setIsAutoRotating(false);
-    setRotationAngle(prev => (prev + 15) % 360);
-  };
-
-  const handleSetAngle = (deg, e) => {
-    e?.stopPropagation();
-    setIsAutoRotating(false);
-    setRotationAngle(deg % 360);
-  };
 
   const inferCategoryFromFilename = (filename = '') => {
     const f = filename.toLowerCase();
@@ -319,71 +114,42 @@ export default function CustomOrderPage({ setActiveTab }) {
     return null;
   };
 
-  const handleCustomerDesignUpload = (e) => {
+  const handleCustomerDesignUpload = async (e) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      const inferred = inferCategoryFromFilename(file.name);
-      if (inferred) setSelectedWork(inferred);
-      const newDesign = {
-        id: Date.now(),
-        name: file.name,
-        url,
-        file,
-        size: (file.size / 1024).toFixed(1) + ' KB'
-      };
-      setUploadedDesign(newDesign);
-      setDesignSource('uploaded');
-      setViewMode('3d');
-      setUploads(prev => [newDesign, ...prev]);
-      if (e.target) e.target.value = '';
-    }
-  };
+    if (!file) return;
 
-  const handleSelectSampleDesign = (sample) => {
-    if (sample.category) {
-      setSelectedWork(sample.category);
-    }
-    setUploadedDesign({
+    const previewUrl = URL.createObjectURL(file);
+    const inferred = inferCategoryFromFilename(file.name);
+    if (inferred) setSelectedWork(inferred);
+
+    const draftDesign = {
       id: Date.now(),
-      name: sample.name,
-      url: sample.url,
-      size: 'Sample Design'
-    });
-    setDesignSource('uploaded');
-    setViewMode('3d');
-  };
+      name: file.name,
+      previewUrl,
+      serverUrl: null,
+      file,
+      size: `${(file.size / 1024).toFixed(1)} KB`
+    };
+    setUploadedDesign(draftDesign);
+    setUploadNotice('');
+    if (e.target) e.target.value = '';
 
-  const handleFileUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      const inferred = inferCategoryFromFilename(file.name);
-      if (inferred) setSelectedWork(inferred);
-      const newUpload = {
-        id: Date.now(),
-        name: file.name,
-        url,
-        file,
-        size: (file.size / 1024).toFixed(1) + ' KB'
-      };
-      setUploads(prev => [newUpload, ...prev]);
-      setUploadedDesign(newUpload);
-      setDesignSource('uploaded');
-      setViewMode('3d');
+    // Upload immediately to persistent server storage so admin can view the photo across reloads/devices
+    setUploadingPhoto(true);
+    try {
+      const uploaded = await api.uploadPublicFile(file);
+      if (uploaded?.url) {
+        setUploadedDesign((prev) => (prev && prev.id === draftDesign.id ? { ...prev, serverUrl: uploaded.url } : prev));
+      }
+    } catch {
+      setUploadNotice('Photo preview attached locally. You can also share it directly in WhatsApp if the server is offline.');
+    } finally {
+      setUploadingPhoto(false);
     }
   };
 
-  const removeUpload = (id) => {
-    setUploads(prev => prev.filter(u => u.id !== id));
-    if (uploadedDesign?.id === id) {
-      setUploadedDesign(null);
-      setDesignSource('catalogue');
-    }
-  };
-
-  // ORDER SUBMISSION VIA WHATSAPP (Handles both customer uploaded design and catalogue design)
-  const handleSubmitOrder = (e) => {
+  // ORDER SUBMISSION: Saves to backend server AND opens WhatsApp order message
+  const handleSubmitOrder = async (e) => {
     e?.preventDefault();
     setValidationError('');
 
@@ -394,59 +160,94 @@ export default function CustomOrderPage({ setActiveTab }) {
       return;
     }
 
-    setShowSuccessModal(true);
+    setSubmitting(true);
+    const isUploaded = Boolean(uploadedDesign);
+    let persistentImageUrl = isUploaded ? (uploadedDesign.serverUrl || null) : currentWork.img;
 
-    const isUploaded = designSource === 'uploaded' && uploadedDesign;
+    // Retry uploading if the user picked a file and it hasn't uploaded yet
+    if (isUploaded && !persistentImageUrl && uploadedDesign.file) {
+      try {
+        const uploaded = await api.uploadPublicFile(uploadedDesign.file);
+        if (uploaded?.url) {
+          persistentImageUrl = uploaded.url;
+          setUploadedDesign((prev) => (prev ? { ...prev, serverUrl: uploaded.url } : prev));
+        }
+      } catch {
+        // Never send a temporary blob: URL to the backend
+        persistentImageUrl = null;
+      }
+    }
+
+    const qty = Math.max(1, Number(quantity) || 1);
+    const dimText = `${lengthCm} (H/L) x ${widthCm} (W) x ${thicknessCm} (T) cm`;
     const designLabel = isUploaded
       ? `පාරිභෝගිකයාගේ අභිරුචි ඡායාරූපයකි (Customer Uploaded: ${uploadedDesign.name})`
       : `නාමාවලි නිර්මාණය (Catalogue: ${currentWork.name})`;
 
-    // Automatically record custom order into Admin Order Desk
+    let createdOrder = null;
     try {
-      api.createCustomOrder({
+      createdOrder = await api.createCustomOrder({
         customerName: userName.trim(),
         customerPhone: userPhone.trim(),
+        customerEmail: userEmail.trim() || null,
         customerAddress: userAddress.trim(),
         customerDistrict: userDistrict,
         orderDescription: orderDescription.trim() || 'නැත',
         designTitle: activeDesignTitle,
-        designImage: activeDesignImage,
+        designImage: persistentImageUrl,
         isUploadedDesign: isUploaded,
         furnitureType: currentWork.name,
         woodType: currentWood.name,
         finish: currentFinish.name,
-        dimensions: `${length} x ${width} x ${height} cm`,
-        length,
-        width,
-        height,
-        status: 'Pending Review'
+        dimensions: dimText,
+        lengthCm,
+        widthCm,
+        thicknessCm,
+        quantity: qty,
+        preferredCompletionDate: preferredCompletionDate || null,
+        orderSource: 'WEBSITE'
       });
     } catch (err) {
-      console.warn("Could not save custom order:", err);
+      console.warn('Could not save custom order to server:', err);
+    } finally {
+      setSubmitting(false);
     }
+
+    setSavedOrderInfo({
+      orderNumber: createdOrder?.orderNumber || null,
+      savedToServer: Boolean(createdOrder?.id),
+      quantity: qty
+    });
+    setShowSuccessModal(true);
+
+    const orderRefLine = createdOrder?.orderNumber ? `• *ඇණවුම් අංකය (Order #):* ${createdOrder.orderNumber}\n` : '';
+    const dateLine = preferredCompletionDate ? `• *අපේක්ෂිත දිනය (Preferred Date):* ${preferredCompletionDate}\n` : '';
+    const emailLine = userEmail.trim() ? `• *ඊමේල් (Email):* ${userEmail.trim()}\n` : '';
 
     const message = `*වඩු මඩුව (Wadu Maduwa) - නව අභිරුචි වඩු ඇණවුම*
 
-*පාරිභෝගික තොරතුරු:*
+${orderRefLine}*පාරිභෝගික තොරතුරු:*
 • *නම:* ${userName.trim()}
 • *ලිපිනය:* ${userAddress.trim()}
 • *දිස්ත්‍රික්කය:* ${userDistrict}
 • *දුරකථන අංකය:* ${userPhone.trim()}
-
+${emailLine}
 *සැලසුම් විස්තරය (Design Details):*
 • *තෝරාගත් නිර්මාණය:* ${designLabel}
 • *ලී වර්ගය:* ${currentWood.name}
 • *නිමාව (Finish):* ${currentFinish.name}
-• *ප්‍රමාණයන්:* ${length} (H/L) x ${width} (W) x ${height} (D) cm
-
+• *ප්‍රමාණයන් (Dimensions):* ${dimText}
+• *ප්‍රමාණය (Quantity):* ${qty}
+${dateLine}
 *විශේෂ සටහන / Description:*
 ${orderDescription.trim() || 'නැත'}`;
 
-    const whatsappUrl = `https://wa.me/94779743901?text=${encodeURIComponent(message)}`;
+    const workshopWa = normalizeSriLankaPhone(settings.whatsapp || settings.phone, '94773769849');
+    const whatsappUrl = `https://wa.me/${workshopWa}?text=${encodeURIComponent(message)}`;
 
     setTimeout(() => {
       window.open(whatsappUrl, '_blank');
-    }, 1200);
+    }, 900);
   };
 
   return (
@@ -461,6 +262,7 @@ ${orderDescription.trim() || 'නැත'}`;
           </div>
 
           <button
+            type="button"
             onClick={() => setActiveModal('howItWorks')}
             className="flex items-center gap-1.5 bg-white border border-[#E8DEC8] text-[#2B190E] px-3 py-1.5 rounded-full text-xs font-bold shadow-sm hover:bg-[#FAF4EB] transition-colors shrink-0 cursor-pointer"
           >
@@ -487,7 +289,7 @@ ${orderDescription.trim() || 'නැත'}`;
           </div>
         </div>
 
-        {/* UPLOAD DESIGN PHOTO SECTION */}
+        {/* 3. UPLOAD DESIGN PHOTO SECTION */}
         <div id="design-source-section" className="bg-white border border-[#E8DEC8] rounded-3xl p-4 shadow-sm space-y-3">
           <div className="border-b border-[#E8DEC8]/60 pb-3">
             <h2 className="text-sm font-black text-[#2B190E] font-heading flex items-center gap-2">
@@ -502,22 +304,25 @@ ${orderDescription.trim() || 'නැත'}`;
           {uploadedDesign ? (
             <div className="bg-[#FAF4EB] border border-[#E8DEC8] rounded-2xl p-3 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-3 w-full sm:w-auto">
-                <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-[#8B5E3C] shadow-sm shrink-0">
-                  <img src={uploadedDesign.url} alt={uploadedDesign.name} className="w-full h-full object-cover" />
+                <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-[#8B5E3C] shadow-sm shrink-0 bg-white">
+                  <img src={activeDesignPreview} alt={uploadedDesign.name} className="w-full h-full object-cover" />
                   <div className="absolute top-0 right-0 bg-emerald-500 text-white p-0.5 rounded-bl">
-                    <CheckCircle2 className="w-3 h-3" />
+                    {uploadingPhoto ? <Loader2 className="w-3 h-3 animate-spin" /> : <CheckCircle2 className="w-3 h-3" />}
                   </div>
                 </div>
                 <div className="space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-black text-[#2B190E]">{uploadedDesign.name}</span>
                     <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">
-                      Uploaded Photo
+                      {uploadingPhoto ? 'Uploading...' : uploadedDesign.serverUrl ? 'Saved for Workshop' : 'Uploaded Photo'}
                     </span>
                   </div>
                   <p className="text-[11px] text-[#7A6252]">
                     {uploadedDesign.size ? `${uploadedDesign.size} • ` : ''}Attached to your custom order request
                   </p>
+                  {uploadNotice && (
+                    <p className="text-[11px] text-amber-800 font-medium">{uploadNotice}</p>
+                  )}
                 </div>
               </div>
 
@@ -530,7 +335,7 @@ ${orderDescription.trim() || 'නැත'}`;
 
                 <button
                   type="button"
-                  onClick={() => setUploadedDesign(null)}
+                  onClick={() => { setUploadedDesign(null); setUploadNotice(''); }}
                   className="bg-white border border-[#E8DEC8] hover:bg-red-50 text-red-600 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -545,10 +350,10 @@ ${orderDescription.trim() || 'නැත'}`;
               </div>
               <div>
                 <p className="text-xs font-black text-[#2B190E]">
-                  Click to Upload or Drag & Drop Your Carpentry Photo / Sketch
+                  Click to Upload or Drag &amp; Drop Your Carpentry Photo / Sketch
                 </p>
                 <p className="text-[11px] text-[#7A6252] mt-0.5">
-                  Supports JPG, PNG, WEBP, HEIC • Doors, Pantry Cupboards, Kitchen Cabinets, Windows, Staircases, Wardrobes, Tables & Chairs
+                  Supports JPG, PNG, WEBP, PDF • Doors, Pantry Cupboards, Kitchen Cabinets, Windows, Staircases, Wardrobes, Tables &amp; Chairs
                 </p>
               </div>
               <span className="text-[10px] bg-[#8B5E3C] text-white px-3 py-1 rounded-full font-bold shadow-sm">
@@ -564,7 +369,7 @@ ${orderDescription.trim() || 'නැත'}`;
           <div className="flex items-center justify-between pb-3 border-b border-[#3D2415]">
             <div className="flex items-center gap-3">
               <img
-                src={activeDesignImage}
+                src={activeDesignPreview}
                 alt="Selected design thumbnail"
                 className="w-12 h-12 object-cover rounded-xl border border-amber-600/40 shadow shrink-0"
               />
@@ -576,6 +381,7 @@ ${orderDescription.trim() || 'නැත'}`;
               </div>
             </div>
             <button
+              type="button"
               onClick={() => setActiveModal('work')}
               className="flex items-center gap-1 text-xs font-bold text-amber-300 hover:text-white px-3 py-1.5 rounded-lg bg-[#3D2415]/60 hover:bg-[#3D2415] transition-colors cursor-pointer"
             >
@@ -590,6 +396,7 @@ ${orderDescription.trim() || 'නැත'}`;
               <span className="text-sm font-bold text-white">{currentWood.name}</span>
             </div>
             <button
+              type="button"
               onClick={() => setActiveModal('wood')}
               className="flex items-center gap-1 text-xs font-bold text-amber-300 hover:text-white px-3 py-1.5 rounded-lg bg-[#3D2415]/60 hover:bg-[#3D2415] transition-colors cursor-pointer"
             >
@@ -604,6 +411,7 @@ ${orderDescription.trim() || 'නැත'}`;
               <span className="text-sm font-bold text-white">{currentFinish.name}</span>
             </div>
             <button
+              type="button"
               onClick={() => setActiveModal('finish')}
               className="flex items-center gap-1 text-xs font-bold text-amber-300 hover:text-white px-3 py-1.5 rounded-lg bg-[#3D2415]/60 hover:bg-[#3D2415] transition-colors cursor-pointer"
             >
@@ -615,9 +423,12 @@ ${orderDescription.trim() || 'නැත'}`;
           <div className="flex items-center justify-between">
             <div>
               <span className="text-[11px] font-bold text-amber-300/70 block uppercase tracking-wider">{t('setDimensions')}</span>
-              <span className="text-sm font-bold text-white">{length} (H/L) x {width} (W) x {height} (D) cm</span>
+              <span className="text-sm font-bold text-white">
+                {lengthCm} (H/L) × {widthCm} (W) × {thicknessCm} (Thickness) cm
+              </span>
             </div>
             <button
+              type="button"
               onClick={() => setActiveModal('dimensions')}
               className="flex items-center gap-1 text-xs font-bold text-amber-300 hover:text-white px-3 py-1.5 rounded-lg bg-[#3D2415]/60 hover:bg-[#3D2415] transition-colors cursor-pointer"
             >
@@ -631,8 +442,12 @@ ${orderDescription.trim() || 'නැත'}`;
         <div id="user-details-section" className="bg-white border border-[#E8DEC8] rounded-3xl p-5 shadow-sm space-y-4">
           <div className="flex items-center justify-between border-b border-[#E8DEC8] pb-3">
             <div>
-              <h3 className="font-bold text-sm text-[#2B190E]">{t('customerInformation')} <span className="text-xs text-red-500 font-extrabold">*</span></h3>
-              <p className="text-xs text-[#7A6252] mt-0.5">Please fill in your details to process your custom carpentry quote</p>
+              <h3 className="font-bold text-sm text-[#2B190E]">
+                {t('customerInformation')} <span className="text-xs text-red-500 font-extrabold">*</span>
+              </h3>
+              <p className="text-xs text-[#7A6252] mt-0.5">
+                Please fill in your details so our master carpenter can review your custom order requirements
+              </p>
             </div>
             <span className="text-xs bg-amber-100 text-[#8B5E3C] font-bold px-2.5 py-1 rounded-full border border-amber-200">
               * Required
@@ -640,7 +455,7 @@ ${orderDescription.trim() || 'නැත'}`;
           </div>
 
           {validationError && (
-            <div className="bg-red-50 border border-red-200 rounded-2xl p-3.5 flex items-center gap-3 text-red-700 text-xs font-bold animate-pulse">
+            <div role="alert" className="bg-red-50 border border-red-200 rounded-2xl p-3.5 flex items-center gap-3 text-red-700 text-xs font-bold animate-shake">
               <AlertCircle className="w-5 h-5 shrink-0 text-red-500" />
               <span>{validationError}</span>
             </div>
@@ -710,11 +525,53 @@ ${orderDescription.trim() || 'නැත'}`;
                   }`}
                 >
                   <option value="">{t('selectDistrict')}</option>
-                  {sriLankaDistricts.map((d) => (
+                  {SRI_LANKA_DISTRICTS.map((d) => (
                     <option key={d} value={d}>{d}</option>
                   ))}
                 </select>
                 <Building className="w-4 h-4 text-[#7A6252] absolute left-3 top-3" />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#2B190E] mb-1">Quantity (ප්‍රමාණය)</label>
+              <div className="relative">
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={quantity}
+                  onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full pl-9 pr-3 py-2.5 bg-[#FAF4EB] border border-[#E8DEC8] focus:border-[#8B5E3C] rounded-xl text-xs text-[#2B190E] outline-none font-bold"
+                />
+                <Hash className="w-4 h-4 text-[#7A6252] absolute left-3 top-3" />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#2B190E] mb-1">Email Address (Optional)</label>
+              <div className="relative">
+                <input
+                  type="email"
+                  placeholder="e.g. sunil@email.com"
+                  value={userEmail}
+                  onChange={(e) => setUserEmail(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2.5 bg-[#FAF4EB] border border-[#E8DEC8] focus:border-[#8B5E3C] rounded-xl text-xs text-[#2B190E] outline-none font-medium"
+                />
+                <Mail className="w-4 h-4 text-[#7A6252] absolute left-3 top-3" />
+              </div>
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-bold text-[#2B190E] mb-1">Preferred Completion Date (Optional)</label>
+              <div className="relative max-w-xs">
+                <input
+                  type="date"
+                  value={preferredCompletionDate}
+                  onChange={(e) => setPreferredCompletionDate(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2.5 bg-[#FAF4EB] border border-[#E8DEC8] focus:border-[#8B5E3C] rounded-xl text-xs text-[#2B190E] outline-none font-medium"
+                />
+                <Calendar className="w-4 h-4 text-[#7A6252] absolute left-3 top-3" />
               </div>
             </div>
           </div>
@@ -724,7 +581,7 @@ ${orderDescription.trim() || 'නැත'}`;
             <div className="relative">
               <textarea
                 rows="3"
-                placeholder="Any special carving details, door frame thickness, glass pane requirements or timeline targets..."
+                placeholder="Any special carving details, door frame thickness, glass pane requirements or site access notes..."
                 value={orderDescription}
                 onChange={(e) => setOrderDescription(e.target.value)}
                 className="w-full pl-9 pr-3 py-2.5 bg-[#FAF4EB] border border-[#E8DEC8] rounded-xl text-xs text-[#2B190E] outline-none font-medium focus:border-[#8B5E3C]"
@@ -732,13 +589,16 @@ ${orderDescription.trim() || 'නැත'}`;
               <FileText className="w-4 h-4 text-[#7A6252] absolute left-3 top-3" />
             </div>
           </div>
+
           <div className="pt-2 flex justify-end">
             <button
+              type="button"
+              disabled={submitting || uploadingPhoto}
               onClick={handleSubmitOrder}
-              className="w-full sm:w-auto bg-[#23160D] hover:bg-[#3D2415] text-white px-8 py-3.5 rounded-2xl font-bold text-sm transition-all shadow-md flex items-center justify-center gap-2.5 active:scale-95 cursor-pointer"
+              className="w-full sm:w-auto bg-[#23160D] hover:bg-[#3D2415] text-white px-8 py-3.5 rounded-2xl font-bold text-sm transition-all shadow-md flex items-center justify-center gap-2.5 active:scale-95 cursor-pointer disabled:opacity-60"
             >
-              <span>{t('submitOrderWhatsApp')}</span>
-              <MessageSquare className="w-4 h-4 text-amber-300" />
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin text-amber-300" /> : <MessageSquare className="w-4 h-4 text-amber-300" />}
+              <span>{submitting ? 'Submitting Order...' : t('submitOrderWhatsApp')}</span>
             </button>
           </div>
         </div>
@@ -748,10 +608,11 @@ ${orderDescription.trim() || 'නැත'}`;
       {/* SUCCESS POPUP MODAL */}
       {showSuccessModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl border border-[#E8DEC8] relative">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 text-center space-y-4 shadow-2xl border border-[#E8DEC8] relative animate-scale-up">
             <button
+              type="button"
               onClick={() => setShowSuccessModal(false)}
-              className="absolute top-3 right-3 text-gray-400 hover:text-black p-1"
+              className="absolute top-3 right-3 text-gray-400 hover:text-black p-1 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -764,22 +625,29 @@ ${orderDescription.trim() || 'නැත'}`;
               <h3 className="text-xl font-black text-[#2B190E] font-heading">
                 {t('orderSuccessModalTitle')}
               </h3>
+              {savedOrderInfo?.orderNumber && (
+                <div className="inline-block bg-amber-100 text-[#2B190E] border border-amber-300 px-3 py-1 rounded-full text-xs font-mono font-extrabold">
+                  Order Ref: {savedOrderInfo.orderNumber}
+                </div>
+              )}
               <p className="text-xs text-[#7A6252] leading-relaxed">
-                {t('orderSuccessModalSub')}
+                {savedOrderInfo?.savedToServer
+                  ? 'Your custom order has been logged in our workshop order desk and WhatsApp is opening with your details.'
+                  : t('orderSuccessModalSub')}
               </p>
             </div>
 
             <div className="bg-[#FAF4EB] border border-[#E8DEC8] rounded-2xl p-3.5 text-left text-xs space-y-2 text-[#2B190E]">
               <div className="flex items-center gap-3 pb-2 border-b border-[#E8DEC8]">
                 <img
-                  src={activeDesignImage}
+                  src={activeDesignPreview}
                   alt={activeDesignTitle}
                   className="w-14 h-14 object-cover rounded-xl border border-amber-800/30 shadow shrink-0"
                 />
                 <div>
                   <span className="font-bold text-[#2B190E] block">{activeDesignTitle}</span>
                   <span className="text-[10px] text-[#7A6252] block">
-                    {designSource === 'uploaded' ? 'Customer Uploaded Photo' : 'Catalogue Design'}
+                    {uploadedDesign ? 'Customer Uploaded Photo' : 'Catalogue Design'}
                   </span>
                 </div>
               </div>
@@ -787,12 +655,13 @@ ${orderDescription.trim() || 'නැත'}`;
               <p><strong>{t('phoneField')}:</strong> {userPhone}</p>
               <p><strong>{t('districtField')}:</strong> {userDistrict}</p>
               <p><strong>{t('selectWood')}:</strong> {currentWood.name}</p>
-              <p><strong>{t('setDimensions')}:</strong> {length} x {width} x {height} cm</p>
+              <p><strong>{t('setDimensions')}:</strong> {lengthCm} × {widthCm} × {thicknessCm} cm (Qty: {savedOrderInfo?.quantity || quantity})</p>
             </div>
 
             <button
+              type="button"
               onClick={() => setShowSuccessModal(false)}
-              className="w-full bg-[#23160D] hover:bg-[#3D2415] text-white py-3 rounded-2xl font-bold text-xs shadow transition-all"
+              className="w-full bg-[#23160D] hover:bg-[#3D2415] text-white py-3 rounded-2xl font-bold text-xs shadow transition-all cursor-pointer"
             >
               {t('closeModal')}
             </button>
@@ -802,8 +671,14 @@ ${orderDescription.trim() || 'නැත'}`;
 
       {/* DRAWERS FOR SELECTION MODALS */}
       {activeModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in" onClick={() => setActiveModal(null)}>
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#E8DEC8]" onClick={e => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
+          onClick={() => setActiveModal(null)}
+        >
+          <div
+            className="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#E8DEC8] animate-scale-up"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center justify-between border-b border-[#E8DEC8] pb-3">
               <h3 className="font-bold text-base text-[#2B190E] capitalize">
                 {activeModal === 'work' && t('selectFurniture')}
@@ -812,15 +687,14 @@ ${orderDescription.trim() || 'නැත'}`;
                 {activeModal === 'dimensions' && t('setDimensions')}
                 {activeModal === 'howItWorks' && 'How Custom Order Works'}
               </h3>
-              <button onClick={() => setActiveModal(null)} className="p-1 text-gray-400 hover:text-black">
+              <button type="button" onClick={() => setActiveModal(null)} className="p-1 text-gray-400 hover:text-black cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Work Drawer */}
             {activeModal === 'work' && (
               <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                {carpentryOptions.map(f => (
+                {carpentryOptions.map((f) => (
                   <div
                     key={f.id}
                     onClick={() => { setSelectedWork(f.id); setActiveModal(null); }}
@@ -835,10 +709,9 @@ ${orderDescription.trim() || 'නැත'}`;
               </div>
             )}
 
-            {/* Wood Species Drawer */}
             {activeModal === 'wood' && (
               <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                {woodOptions.map(w => (
+                {woodOptions.map((w) => (
                   <div
                     key={w.id}
                     onClick={() => { setWoodType(w.id); setActiveModal(null); }}
@@ -855,10 +728,9 @@ ${orderDescription.trim() || 'නැත'}`;
               </div>
             )}
 
-            {/* Finish Drawer */}
             {activeModal === 'finish' && (
               <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                {finishOptions.map(fo => (
+                {finishOptions.map((fo) => (
                   <div
                     key={fo.id}
                     onClick={() => { setFinish(fo.id); setActiveModal(null); }}
@@ -875,31 +747,62 @@ ${orderDescription.trim() || 'නැත'}`;
               </div>
             )}
 
-            {/* Dimensions Drawer */}
             {activeModal === 'dimensions' && (
-              <div className="space-y-3">
+              <div className="space-y-4">
                 <div>
-                  <label className="text-xs font-bold text-[#2B190E]">{t('lengthCm')}: {length} cm</label>
-                  <input type="range" min="100" max="350" value={length} onChange={e => setLength(Number(e.target.value))} className="w-full text-[#8B5E3C]" />
+                  <label className="text-xs font-bold text-[#2B190E] block mb-1">
+                    Height / Length (උස / දිග): {lengthCm} cm
+                  </label>
+                  <input
+                    type="range"
+                    min="40"
+                    max="350"
+                    value={lengthCm}
+                    onChange={(e) => setLengthCm(Number(e.target.value))}
+                    className="w-full accent-[#8B5E3C]"
+                  />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-[#2B190E]">{t('widthCm')}: {width} cm</label>
-                  <input type="range" min="30" max="250" value={width} onChange={e => setWidth(Number(e.target.value))} className="w-full text-[#8B5E3C]" />
+                  <label className="text-xs font-bold text-[#2B190E] block mb-1">
+                    Width (පළල): {widthCm} cm
+                  </label>
+                  <input
+                    type="range"
+                    min="30"
+                    max="300"
+                    value={widthCm}
+                    onChange={(e) => setWidthCm(Number(e.target.value))}
+                    className="w-full accent-[#8B5E3C]"
+                  />
                 </div>
                 <div>
-                  <label className="text-xs font-bold text-[#2B190E]">{t('heightCm')}: {height} cm</label>
-                  <input type="range" min="2" max="30" value={height} onChange={e => setHeight(Number(e.target.value))} className="w-full text-[#8B5E3C]" />
+                  <label className="text-xs font-bold text-[#2B190E] block mb-1">
+                    Thickness (ඝනකම): {thicknessCm} cm
+                  </label>
+                  <input
+                    type="range"
+                    min="2"
+                    max="30"
+                    value={thicknessCm}
+                    onChange={(e) => setThicknessCm(Number(e.target.value))}
+                    className="w-full accent-[#8B5E3C]"
+                  />
                 </div>
-                <button onClick={() => setActiveModal(null)} className="w-full bg-[#3D2415] text-white py-2.5 rounded-xl text-xs font-bold">Done</button>
+                <button
+                  type="button"
+                  onClick={() => setActiveModal(null)}
+                  className="w-full bg-[#3D2415] text-white py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  Done
+                </button>
               </div>
             )}
 
-            {/* How It Works Modal */}
             {activeModal === 'howItWorks' && (
               <div className="space-y-3 text-xs text-[#7A6252]">
-                <p>1. Select door, window, staircase, pantry or ceiling item & timber species.</p>
-                <p>2. Enter your site dimensions or upload reference photos/sketches.</p>
-                <p>3. Submit details to send an instant WhatsApp order to our master carpenter in Kalutara.</p>
+                <p>1. Select door, window, staircase, pantry or custom woodwork item &amp; timber species.</p>
+                <p>2. Enter your estimated site dimensions or upload reference photos/sketches.</p>
+                <p>3. Submit your order — it is saved directly to our workshop order desk and sent via WhatsApp to our master carpenter in Kalutara for site measurement confirmation.</p>
               </div>
             )}
           </div>

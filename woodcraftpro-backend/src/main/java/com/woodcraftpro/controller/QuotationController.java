@@ -13,7 +13,6 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/quotations")
-@CrossOrigin(origins = "*")
 public class QuotationController {
 
     @Autowired

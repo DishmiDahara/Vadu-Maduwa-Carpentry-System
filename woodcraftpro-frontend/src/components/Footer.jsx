@@ -1,18 +1,26 @@
 import React from 'react';
 import { Phone, Mail, MapPin, Clock, MessageCircle, Share2, Globe } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+import { useWorkshopSettings } from '../context/WorkshopSettingsContext';
+import { normalizeSriLankaPhone } from '../utils/workshopHelpers';
 import logoImg from '../assets/logo.png';
 
-export default function Footer({ setActiveTab, onOpenInquiry }) {
+export default function Footer({ setActiveTab }) {
   const { t } = useLanguage();
+  const { settings } = useWorkshopSettings();
+
+  const waNumber = normalizeSriLankaPhone(settings.whatsapp || settings.phone, '94773769849');
+  const phoneDisplay = settings.officePhone
+    ? `${settings.phone || '077 376 9849'} / ${settings.officePhone}`
+    : (settings.phone || '077 376 9849');
 
   return (
     <footer className="bg-[#1D1109] text-amber-100/80 pt-12 pb-8 border-t border-[#3D2415]">
       <div className="site-container">
-        
+
         {/* Footer Top Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12 mb-10">
-          
+
           {/* Column 1: Brand Info */}
           <div className="space-y-3">
             <div className="flex items-center gap-3">
@@ -28,13 +36,29 @@ export default function Footer({ setActiveTab, onOpenInquiry }) {
               {t('footerDesc')}
             </p>
             <div className="flex items-center gap-3 pt-2">
-              <a href="#" className="w-8 h-8 rounded-full bg-[#2B190E] border border-[#4A2E1B] flex items-center justify-center text-amber-300 hover:text-white hover:bg-[#8B5E3C] transition-all">
+              <button
+                type="button"
+                onClick={() => setActiveTab('home')}
+                aria-label="Workshop Website"
+                className="w-8 h-8 rounded-full bg-[#2B190E] border border-[#4A2E1B] flex items-center justify-center text-amber-300 hover:text-white hover:bg-[#8B5E3C] transition-all cursor-pointer"
+              >
                 <Globe className="w-4 h-4" />
-              </a>
-              <a href="#" className="w-8 h-8 rounded-full bg-[#2B190E] border border-[#4A2E1B] flex items-center justify-center text-amber-300 hover:text-white hover:bg-[#8B5E3C] transition-all">
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('feedback')}
+                aria-label="Client Reviews"
+                className="w-8 h-8 rounded-full bg-[#2B190E] border border-[#4A2E1B] flex items-center justify-center text-amber-300 hover:text-white hover:bg-[#8B5E3C] transition-all cursor-pointer"
+              >
                 <Share2 className="w-4 h-4" />
-              </a>
-              <a href="https://wa.me/94773769849" target="_blank" rel="noreferrer" className="w-8 h-8 rounded-full bg-[#2B190E] border border-[#4A2E1B] flex items-center justify-center text-emerald-400 hover:bg-emerald-600 hover:text-white transition-all">
+              </button>
+              <a
+                href={`https://wa.me/${waNumber}`}
+                target="_blank"
+                rel="noreferrer"
+                aria-label="WhatsApp"
+                className="w-8 h-8 rounded-full bg-[#2B190E] border border-[#4A2E1B] flex items-center justify-center text-emerald-400 hover:bg-emerald-600 hover:text-white transition-all"
+              >
                 <MessageCircle className="w-4 h-4" />
               </a>
             </div>
@@ -70,21 +94,26 @@ export default function Footer({ setActiveTab, onOpenInquiry }) {
             <ul className="space-y-2.5 text-xs text-amber-200/80">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <a href="https://maps.app.goo.gl/yzoz7pPtRuo15tSK6" target="_blank" rel="noreferrer" className="hover:text-amber-400 underline transition-colors">
-                  {t('addressValue')}
+                <a
+                  href={settings.mapsUrl || 'https://maps.app.goo.gl/yzoz7pPtRuo15tSK6'}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-amber-400 underline transition-colors"
+                >
+                  {settings.address || t('addressValue')}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>077 376 9849 / 034 228 5162</span>
+                <span>{phoneDisplay}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>info@wadumaduwa.lk</span>
+                <span>{settings.email || 'info@wadumaduwa.lk'}</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <Clock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>{t('workingHoursValue')}</span>
+                <span>{settings.openingHours || t('workingHoursValue')}</span>
               </li>
             </ul>
           </div>

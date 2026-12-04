@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { LanguageProvider } from './context/LanguageContext';
+import { WorkshopSettingsProvider } from './context/WorkshopSettingsContext';
+import { getStoredAdminSession, clearAdminSession } from './services/api';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 
@@ -17,19 +19,30 @@ import AdminDashboard from './pages/AdminDashboard';
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [selectedProductForQuote, setSelectedProductForQuote] = useState(null);
-  const [adminUser, setAdminUser] = useState(() => {
-    const saved = localStorage.getItem('woodcraft_admin');
-    return saved ? JSON.parse(saved) : null;
-  });
+  const [sessionExpiredNotice, setSessionExpiredNotice] = useState(false);
+  const [adminUser, setAdminUser] = useState(() => getStoredAdminSession());
+
+  useEffect(() => {
+    const handleExpired = () => {
+      clearAdminSession();
+      setAdminUser(null);
+      setSessionExpiredNotice(true);
+      setActiveTab((prev) => (prev === 'admin-dashboard' ? 'admin-login' : prev));
+    };
+    window.addEventListener('wadu:session-expired', handleExpired);
+    return () => window.removeEventListener('wadu:session-expired', handleExpired);
+  }, []);
 
   const handleLoginSuccess = (userData) => {
     setAdminUser(userData);
+    setSessionExpiredNotice(false);
     localStorage.setItem('woodcraft_admin', JSON.stringify(userData));
   };
 
   const handleLogout = () => {
+    clearAdminSession();
     setAdminUser(null);
-    localStorage.removeItem('woodcraft_admin');
+    setSessionExpiredNotice(false);
     setActiveTab('home');
   };
 
@@ -39,83 +52,87 @@ export default function App() {
   };
 
   const isCustomerPage = ['home', 'about', 'catalog', 'services', 'gallery', 'feedback', 'contact', 'custom-order'].includes(activeTab);
-  const isAdminDashboard = activeTab === 'admin-dashboard';
+  const isAuthenticatedAdmin = Boolean(adminUser?.token);
+  const isAdminDashboard = activeTab === 'admin-dashboard' && isAuthenticatedAdmin;
 
   return (
     <LanguageProvider>
-      <div className={`${isAdminDashboard ? 'h-screen overflow-hidden' : 'min-h-screen'} flex flex-col bg-[#FBF8F3] text-[#2B190E] w-full`}>
-        
-        {/* Header Navigation */}
-        <Navbar
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          onOpenInquiry={() => handleOpenInquiryWithProduct(null)}
-          adminUser={adminUser}
-          onLogout={handleLogout}
-        />
-
-        {/* Main View Area */}
-        <main className={`flex-1 w-full ${isAdminDashboard ? 'min-h-0 overflow-hidden' : ''}`}>
-          {activeTab === 'home' && (
-            <HomePage
+      <WorkshopSettingsProvider>
+        <div className={`${isAdminDashboard ? 'h-screen overflow-hidden' : 'min-h-screen'} flex flex-col bg-[#FBF8F3] text-[#2B190E] w-full`}>
+          {/* Public Header Navigation (hidden inside Admin Dashboard to avoid double headers) */}
+          {!isAdminDashboard && (
+            <Navbar
+              activeTab={activeTab}
               setActiveTab={setActiveTab}
-              onSelectProductForQuote={handleOpenInquiryWithProduct}
+              onOpenInquiry={() => handleOpenInquiryWithProduct(null)}
+              adminUser={adminUser}
+              onLogout={handleLogout}
+            />
+          )}
+
+          {/* Main View Area */}
+          <main className={`flex-1 w-full ${isAdminDashboard ? 'min-h-0 overflow-hidden' : ''}`}>
+            {activeTab === 'home' && (
+              <HomePage
+                setActiveTab={setActiveTab}
+                onSelectProductForQuote={handleOpenInquiryWithProduct}
+                onOpenInquiry={() => handleOpenInquiryWithProduct(null)}
+              />
+            )}
+            {activeTab === 'about' && (
+              <AboutPage
+                setActiveTab={setActiveTab}
+                onOpenInquiry={() => handleOpenInquiryWithProduct(null)}
+              />
+            )}
+            {activeTab === 'custom-order' && (
+              <CustomOrderPage setActiveTab={setActiveTab} />
+            )}
+            {activeTab === 'catalog' && (
+              <CatalogPage
+                onSelectProductForQuote={handleOpenInquiryWithProduct}
+                onOpenInquiry={() => handleOpenInquiryWithProduct(null)}
+              />
+            )}
+            {activeTab === 'services' && (
+              <ServicesPage
+                setActiveTab={setActiveTab}
+                onOpenInquiry={() => handleOpenInquiryWithProduct(null)}
+              />
+            )}
+            {activeTab === 'gallery' && <GalleryPage />}
+            {activeTab === 'feedback' && <FeedbackPage />}
+            {activeTab === 'contact' && (
+              <ContactPage
+                selectedProduct={selectedProductForQuote}
+                onOpenInquiry={() => handleOpenInquiryWithProduct(null)}
+              />
+            )}
+            {(activeTab === 'admin-login' || (activeTab === 'admin-dashboard' && !isAuthenticatedAdmin)) && (
+              <AdminLoginPage
+                onLoginSuccess={handleLoginSuccess}
+                setActiveTab={setActiveTab}
+                sessionExpiredNotice={sessionExpiredNotice}
+              />
+            )}
+            {isAdminDashboard && (
+              <AdminDashboard
+                adminUser={adminUser}
+                setActiveTab={setActiveTab}
+                onLogout={handleLogout}
+              />
+            )}
+          </main>
+
+          {/* Footer (Rendered on customer-facing pages) */}
+          {isCustomerPage && (
+            <Footer
+              setActiveTab={setActiveTab}
               onOpenInquiry={() => handleOpenInquiryWithProduct(null)}
             />
           )}
-          {activeTab === 'about' && (
-            <AboutPage
-              setActiveTab={setActiveTab}
-              onOpenInquiry={() => handleOpenInquiryWithProduct(null)}
-            />
-          )}
-          {activeTab === 'custom-order' && (
-            <CustomOrderPage setActiveTab={setActiveTab} />
-          )}
-          {activeTab === 'catalog' && (
-            <CatalogPage
-              onSelectProductForQuote={handleOpenInquiryWithProduct}
-              onOpenInquiry={() => handleOpenInquiryWithProduct(null)}
-            />
-          )}
-          {activeTab === 'services' && (
-            <ServicesPage 
-              setActiveTab={setActiveTab}
-              onOpenInquiry={() => handleOpenInquiryWithProduct(null)} 
-            />
-          )}
-          {activeTab === 'gallery' && <GalleryPage />}
-          {activeTab === 'feedback' && <FeedbackPage />}
-          {activeTab === 'contact' && (
-            <ContactPage 
-              selectedProduct={selectedProductForQuote}
-              onOpenInquiry={() => handleOpenInquiryWithProduct(null)} 
-            />
-          )}
-          {activeTab === 'admin-login' && (
-            <AdminLoginPage
-              onLoginSuccess={handleLoginSuccess}
-              setActiveTab={setActiveTab}
-            />
-          )}
-          {activeTab === 'admin-dashboard' && (
-            <AdminDashboard 
-              adminUser={adminUser} 
-              setActiveTab={setActiveTab} 
-              onLogout={handleLogout} 
-            />
-          )}
-        </main>
-
-        {/* Footer (Rendered on customer-facing pages) */}
-        {isCustomerPage && (
-          <Footer
-            setActiveTab={setActiveTab}
-            onOpenInquiry={() => handleOpenInquiryWithProduct(null)}
-          />
-        )}
-
-      </div>
+        </div>
+      </WorkshopSettingsProvider>
     </LanguageProvider>
   );
 }

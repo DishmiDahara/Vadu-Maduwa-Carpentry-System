@@ -1,312 +1,293 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   LayoutDashboard,
   ShoppingBag,
+  Users,
   MessageSquare,
   Package,
   Image as ImageIcon,
-  FileText,
+  Star,
   Settings,
   LogOut,
-  Plus,
-  TrendingUp,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
   ExternalLink,
-  Eye,
-  Trash2,
-  Edit,
-  Phone,
-  MapPin,
   RotateCcw,
   Menu,
   X,
-  Search,
-  Check,
-  Send,
-  Building,
-  Save,
   Globe,
-  Layers,
-  Sparkles
+  Bell,
+  Search,
+  Wifi,
+  WifiOff,
+  Loader2,
+  AlertTriangle
 } from 'lucide-react';
 import { api } from '../services/api';
+import { safeJsonParse, DEFAULT_WHATSAPP_TEMPLATES } from '../utils/workshopHelpers';
+import { ErrorBanner, Toast } from '../components/admin/AdminUI';
+import AdminOverviewTab from '../components/admin/AdminOverviewTab';
+import AdminOrdersTab from '../components/admin/AdminOrdersTab';
+import { OrderDetailModal, OrderFormModal } from '../components/admin/OrderModals';
+import AdminCustomersTab from '../components/admin/AdminCustomersTab';
+import AdminInquiriesTab from '../components/admin/AdminInquiriesTab';
+import AdminCatalogTab from '../components/admin/AdminCatalogTab';
+import AdminGalleryTab from '../components/admin/AdminGalleryTab';
+import AdminFeedbackTab from '../components/admin/AdminFeedbackTab';
+import AdminSettingsTab from '../components/admin/AdminSettingsTab';
+
+function getInitials(name = 'Admin') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'AD';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
 
 export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
   const [currentTab, setCurrentTab] = useState('dashboard');
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
+  const [toast, setToast] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [serverError, setServerError] = useState('');
+  const [isServerConnected, setIsServerConnected] = useState(false);
+  const [statsRange, setStatsRange] = useState('all');
 
-  // Data states
-  const [stats, setStats] = useState({
-    totalOrders: 0,
-    pendingOrders: 0,
-    completedOrders: 0,
-    totalInquiries: 0,
-    newInquiries: 0,
-    totalProducts: 0,
-    totalGallery: 0
-  });
-  const [customOrders, setCustomOrders] = useState([]);
-  const [products, setProducts] = useState([]);
+  // Server-backed data states (NO silent localStorage fallbacks)
+  const [stats, setStats] = useState({});
+  const [notifications, setNotifications] = useState({ count: 0, items: [] });
+  const [ordersData, setOrdersData] = useState({ items: [], total: 0, page: 0, totalPages: 1 });
+  const [customers, setCustomers] = useState([]);
   const [inquiries, setInquiries] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [products, setProducts] = useState([]);
   const [gallery, setGallery] = useState([]);
-  const [workshopSettings, setWorkshopSettings] = useState({
-    workshopName: 'වඩු මඩුව | Wadu Maduwa Carpentry Workshop',
-    phone: '077 974 3901',
-    whatsapp: '94779743901',
-    address: 'Bandaragama Road, Kesbewa, Sri Lanka',
-    openingHours: 'Mon - Sat: 8:00 AM - 6:30 PM',
-    leadCarpenter: 'Master Craftsman Somadasa Silva'
+  const [feedbackList, setFeedbackList] = useState([]);
+  const [settings, setSettings] = useState(null);
+
+  // Order filters
+  const [orderFilters, setOrderFilters] = useState({
+    status: 'ALL',
+    district: 'ALL',
+    woodType: 'ALL',
+    priority: 'ALL',
+    orderSource: 'ALL',
+    overdue: false,
+    archived: false,
+    search: '',
+    fromDate: '',
+    toDate: '',
+    sortBy: 'createdAt',
+    sortDir: 'desc',
+    page: 0,
+    size: 25
   });
 
-  // Filter & Search states
-  const [orderFilter, setOrderFilter] = useState('ALL');
-  const [orderSearch, setOrderSearch] = useState('');
-  const [productSearch, setProductSearch] = useState('');
-  const [productCategoryFilter, setProductCategoryFilter] = useState('ALL');
-  const [inquiryFilter, setInquiryFilter] = useState('ALL');
+  // Modals & Popovers
+  const [inspectOrderId, setInspectOrderId] = useState(null);
+  const [orderFormOpen, setOrderFormOpen] = useState(false);
+  const [editingOrder, setEditingOrder] = useState(null);
+  const [addProductSignal, setAddProductSignal] = useState(false);
+  const [addGallerySignal, setAddGallerySignal] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
 
-  // Modals
-  const [selectedOrderForView, setSelectedOrderForView] = useState(null);
-  const [isProductModalOpen, setIsProductModalOpen] = useState(false);
-  const [editingProduct, setEditingProduct] = useState(null);
-  const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
+  // Global search state
+  const [globalQuery, setGlobalQuery] = useState('');
+  const [globalResults, setGlobalResults] = useState(null);
+  const [searchingGlobal, setSearchingGlobal] = useState(false);
+  const searchBoxRef = useRef(null);
 
-  // Form states
-  const [productForm, setProductForm] = useState({
-    productName: '',
-    categoryId: 1,
-    description: '',
-    imageUrl: '',
-    available: true
-  });
-
-  const [galleryForm, setGalleryForm] = useState({
-    title: '',
-    category: 'doors',
-    imageUrl: '/images/doors/IMG_6930.PNG',
-    description: ''
-  });
-
-  // Load all data
-  const refreshData = async () => {
-    try {
-      const [ord, prod, inq, gal, sett, st] = await Promise.all([
-        api.getCustomOrders(),
-        api.getProducts(),
-        api.getInquiries(),
-        api.getGallery(),
-        api.getSettings(),
-        api.getStats()
-      ]);
-      setCustomOrders(ord || []);
-      setProducts(prod || []);
-      setInquiries(inq || []);
-      setGallery(gal || []);
-      if (sett) setWorkshopSettings(sett);
-      if (st) setStats(st);
-    } catch (err) {
-      console.error('Error loading admin data:', err);
-    }
-  };
-
-  useEffect(() => {
-    refreshData();
+  const showToast = useCallback((message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3500);
   }, []);
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(''), 3500);
-  };
-
-  // Status Handlers
-  const handleUpdateOrderStatus = async (id, newStatus) => {
-    await api.updateCustomOrderStatus(id, newStatus);
-    showToast(`Order status updated to "${newStatus}"`);
-    refreshData();
-    if (selectedOrderForView && selectedOrderForView.id === id) {
-      setSelectedOrderForView(prev => ({ ...prev, status: newStatus }));
-    }
-  };
-
-  const handleDeleteOrder = async (id) => {
-    if (window.confirm('Are you sure you want to delete this custom order?')) {
-      await api.deleteCustomOrder(id);
-      showToast('Order deleted successfully');
-      if (selectedOrderForView && selectedOrderForView.id === id) {
-        setSelectedOrderForView(null);
-      }
-      refreshData();
-    }
-  };
-
-  const handleUpdateInquiryStatus = async (id, newStatus) => {
-    await api.updateInquiryStatus(id, newStatus);
-    showToast(`Inquiry marked as "${newStatus}"`);
-    refreshData();
-  };
-
-  const handleDeleteInquiry = async (id) => {
-    if (window.confirm('Delete this inquiry record?')) {
-      await api.deleteInquiry(id);
-      showToast('Inquiry removed');
-      refreshData();
-    }
-  };
-
-  // Product CRUD
-  const handleOpenAddProduct = () => {
-    setEditingProduct(null);
-    setProductForm({
-      productName: '',
-      categoryId: 1,
-      description: '',
-      imageUrl: '/images/cupboards/IMG_7175.PNG',
-      available: true
-    });
-    setIsProductModalOpen(true);
-  };
-
-  const handleOpenEditProduct = (prod) => {
-    setEditingProduct(prod);
-    setProductForm({
-      productName: prod.productName,
-      categoryId: prod.categoryId || 1,
-      description: prod.description || '',
-      imageUrl: prod.imageUrl || '',
-      available: prod.available ?? true
-    });
-    setIsProductModalOpen(true);
-  };
-
-  const handleSaveProduct = async (e) => {
-    e.preventDefault();
-    if (!productForm.productName) {
-      alert('Please provide a product name');
-      return;
-    }
-    const payload = {
-      productName: productForm.productName,
-      categoryId: Number(productForm.categoryId),
-      description: productForm.description,
-      imageUrl: productForm.imageUrl || '/images/doors/IMG_6930.PNG',
-      available: Boolean(productForm.available)
+  const loadOrders = useCallback(async (activeFilters) => {
+    const params = {
+      archived: activeFilters.archived,
+      sortBy: activeFilters.sortBy,
+      sortDir: activeFilters.sortDir,
+      page: activeFilters.page,
+      size: activeFilters.size
     };
+    if (activeFilters.status !== 'ALL') params.status = activeFilters.status;
+    if (activeFilters.district !== 'ALL') params.district = activeFilters.district;
+    if (activeFilters.woodType !== 'ALL') params.woodType = activeFilters.woodType;
+    if (activeFilters.priority !== 'ALL') params.priority = activeFilters.priority;
+    if (activeFilters.orderSource !== 'ALL') params.orderSource = activeFilters.orderSource;
+    if (activeFilters.overdue) params.overdue = true;
+    if (activeFilters.search.trim()) params.search = activeFilters.search.trim();
+    if (activeFilters.fromDate) params.fromDate = activeFilters.fromDate;
+    if (activeFilters.toDate) params.toDate = activeFilters.toDate;
 
-    if (editingProduct) {
-      await api.updateProduct(editingProduct.id, payload);
-      showToast('Product updated successfully');
-    } else {
-      await api.createProduct(payload);
-      showToast('New product added to catalog');
+    const data = await api.getCustomOrders(params);
+    setOrdersData(data || { items: [], total: 0, page: 0, totalPages: 1 });
+  }, []);
+
+  const refreshAll = useCallback(async () => {
+    setLoading(true);
+    setServerError('');
+    try {
+      const [st, notifs, ord, cust, inq, cats, prods, gal, fb, sett] = await Promise.all([
+        api.getStats(statsRange),
+        api.getNotifications(),
+        api.getCustomOrders({
+          archived: orderFilters.archived,
+          sortBy: orderFilters.sortBy,
+          sortDir: orderFilters.sortDir,
+          page: orderFilters.page,
+          size: orderFilters.size,
+          ...(orderFilters.status !== 'ALL' ? { status: orderFilters.status } : {}),
+          ...(orderFilters.district !== 'ALL' ? { district: orderFilters.district } : {}),
+          ...(orderFilters.woodType !== 'ALL' ? { woodType: orderFilters.woodType } : {}),
+          ...(orderFilters.priority !== 'ALL' ? { priority: orderFilters.priority } : {}),
+          ...(orderFilters.orderSource !== 'ALL' ? { orderSource: orderFilters.orderSource } : {}),
+          ...(orderFilters.overdue ? { overdue: true } : {}),
+          ...(orderFilters.search.trim() ? { search: orderFilters.search.trim() } : {}),
+          ...(orderFilters.fromDate ? { fromDate: orderFilters.fromDate } : {}),
+          ...(orderFilters.toDate ? { toDate: orderFilters.toDate } : {})
+        }),
+        api.getCustomers(),
+        api.getInquiries(),
+        api.getCategories(),
+        api.getProducts(),
+        api.getGallery(),
+        api.getAllFeedback(),
+        api.getSettings()
+      ]);
+
+      setStats(st || {});
+      setNotifications(notifs || { count: 0, items: [] });
+      setOrdersData(ord || { items: [], total: 0, page: 0, totalPages: 1 });
+      setCustomers(cust || []);
+      setInquiries(inq || []);
+      setCategories(cats || []);
+      setProducts(prods || []);
+      setGallery(gal || []);
+      setFeedbackList(fb || []);
+      setSettings(sett || null);
+      setIsServerConnected(true);
+    } catch (err) {
+      setIsServerConnected(false);
+      setServerError(err.message || 'Unable to connect to the workshop backend server.');
+    } finally {
+      setLoading(false);
     }
-    setIsProductModalOpen(false);
-    refreshData();
-  };
+  }, [statsRange, orderFilters]);
 
-  const handleDeleteProduct = async (id) => {
-    if (window.confirm('Are you sure you want to delete this product?')) {
-      await api.deleteProduct(id);
-      showToast('Product removed from catalog');
-      refreshData();
+  useEffect(() => {
+    refreshAll();
+  }, [refreshAll]);
+
+  // Update browser tab title with actionable notification count
+  useEffect(() => {
+    const baseTitle = 'වඩු මඩුව | Admin Panel';
+    document.title = notifications.count > 0 ? `(${notifications.count}) ${baseTitle}` : baseTitle;
+    return () => {
+      document.title = 'වඩු මඩුව | Wadu Maduwa Carpentry Workshop';
+    };
+  }, [notifications.count]);
+
+  // Debounced global search
+  useEffect(() => {
+    if (!globalQuery.trim()) {
+      setGlobalResults(null);
+      return undefined;
     }
+    const timer = setTimeout(async () => {
+      setSearchingGlobal(true);
+      try {
+        const res = await api.globalSearch(globalQuery.trim());
+        setGlobalResults(res);
+      } catch {
+        setGlobalResults(null);
+      } finally {
+        setSearchingGlobal(false);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [globalQuery]);
+
+  // Close global search dropdown on outside click
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+        setGlobalResults(null);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, []);
+
+  const carpenters = safeJsonParse(settings?.carpentersJson, ['Dhara Gajanayaka', 'Somadasa Silva']);
+  const whatsappTemplates = {
+    ...DEFAULT_WHATSAPP_TEMPLATES,
+    ...safeJsonParse(settings?.whatsappTemplatesJson, {})
   };
 
-  // Gallery CRUD
-  const handleSaveGalleryItem = async (e) => {
-    e.preventDefault();
-    if (!galleryForm.title || !galleryForm.imageUrl) {
-      alert('Please fill in title and image URL');
-      return;
-    }
-    await api.createGalleryItem(galleryForm);
-    showToast('Showcase item added to gallery');
-    setIsGalleryModalOpen(false);
-    setGalleryForm({
-      title: '',
-      category: 'doors',
-      imageUrl: '/images/doors/IMG_6930.PNG',
-      description: ''
-    });
-    refreshData();
-  };
+  // Actionable sidebar badges (only items needing action, NOT static totals!)
+  const actionableNewOrders = (stats.newOrders || 0) + (stats.overdueOrders || 0);
+  const actionableNewInquiries = stats.newInquiries || 0;
+  const actionablePendingFeedback = stats.pendingFeedback || 0;
 
-  const handleDeleteGalleryItem = async (id) => {
-    if (window.confirm('Delete this showcase photo?')) {
-      await api.deleteGalleryItem(id);
-      showToast('Showcase item deleted');
-      refreshData();
-    }
-  };
-
-  // Settings Save
-  const handleSaveSettings = async (e) => {
-    e.preventDefault();
-    await api.saveSettings(workshopSettings);
-    showToast('Workshop settings saved successfully');
-  };
-
-  const handleResetDemoData = () => {
-    if (window.confirm('Reset all demo orders, products, and inquiries back to original sample data?')) {
-      api.resetDemoData();
-      refreshData();
-      showToast('Demo data reset successfully');
-    }
-  };
-
-  // Nav items
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard Overview', icon: LayoutDashboard },
-    { id: 'custom-orders', label: 'Custom Orders', badge: customOrders.length, icon: ShoppingBag },
-    { id: 'inquiries', label: 'Customer Inquiries', badge: inquiries.filter(i => i.status === 'NEW').length, icon: MessageSquare },
-    { id: 'products', label: 'Catalog Products', badge: products.length, icon: Package },
-    { id: 'gallery', label: 'Showcase Gallery', badge: gallery.length, icon: ImageIcon },
-    { id: 'settings', label: 'Workshop Settings', icon: Settings },
+    { id: 'dashboard', label: 'Dashboard Overview', sinhala: 'ප්‍රධාන පුවරුව', icon: LayoutDashboard },
+    { id: 'custom-orders', label: 'Custom Orders', sinhala: 'ඇණවුම්', badge: actionableNewOrders > 0 ? actionableNewOrders : undefined, icon: ShoppingBag },
+    { id: 'customers', label: 'Customers', sinhala: 'පාරිභෝගිකයන්', icon: Users },
+    { id: 'inquiries', label: 'Inquiries', sinhala: 'විමසීම්', badge: actionableNewInquiries > 0 ? actionableNewInquiries : undefined, icon: MessageSquare },
+    { id: 'products', label: 'Catalog Products', sinhala: 'නාමාවලිය', icon: Package },
+    { id: 'gallery', label: 'Showcase Gallery', sinhala: 'ගැලරිය', icon: ImageIcon },
+    { id: 'feedback', label: 'Feedback', sinhala: 'අදහස්', badge: actionablePendingFeedback > 0 ? actionablePendingFeedback : undefined, icon: Star },
+    { id: 'settings', label: 'Settings & Account', sinhala: 'සැකසුම්', icon: Settings },
   ];
 
-  // Filtered lists
-  const filteredOrders = customOrders.filter(order => {
-    const matchesFilter = orderFilter === 'ALL' || order.status === orderFilter;
-    const matchesSearch = !orderSearch ||
-      (order.customerName && order.customerName.toLowerCase().includes(orderSearch.toLowerCase())) ||
-      (order.orderNumber && order.orderNumber.toLowerCase().includes(orderSearch.toLowerCase())) ||
-      (order.furnitureType && order.furnitureType.toLowerCase().includes(orderSearch.toLowerCase()));
-    return matchesFilter && matchesSearch;
-  });
+  const handleGoToOrdersWithStatus = (status) => {
+    setOrderFilters((prev) => ({ ...prev, status, overdue: false, archived: false, page: 0 }));
+    setCurrentTab('custom-orders');
+  };
 
-  const filteredProducts = products.filter(p => {
-    const matchesCat = productCategoryFilter === 'ALL' || String(p.categoryId) === String(productCategoryFilter);
-    const matchesSearch = !productSearch || p.productName.toLowerCase().includes(productSearch.toLowerCase());
-    return matchesCat && matchesSearch;
-  });
+  const handleGoToOverdue = () => {
+    setOrderFilters((prev) => ({ ...prev, status: 'ALL', overdue: true, archived: false, page: 0 }));
+    setCurrentTab('custom-orders');
+  };
 
-  const filteredInquiries = inquiries.filter(inq => {
-    return inquiryFilter === 'ALL' || inq.status === inquiryFilter;
-  });
+  const handleDuplicateOrder = async (order) => {
+    try {
+      const copy = await api.duplicateOrder(order.id);
+      showToast(`Created duplicate order ${copy.orderNumber}`);
+      setInspectOrderId(copy.id);
+      refreshAll();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const handleArchiveToggle = async (order) => {
+    try {
+      if (order.archived) {
+        await api.restoreOrder(order.id);
+        showToast(`Order ${order.orderNumber} restored`);
+      } else {
+        await api.archiveOrder(order.id);
+        showToast(`Order ${order.orderNumber} archived`);
+      }
+      setInspectOrderId(null);
+      refreshAll();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  };
+
+  const userInitials = getInitials(adminUser?.fullName || adminUser?.username);
 
   return (
     <div className="bg-[#FAF4EB] h-full text-[#2B190E] flex flex-col md:flex-row relative font-sans overflow-hidden">
+      <Toast toast={toast} />
 
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed top-5 right-5 z-[999] bg-[#2B190E] text-amber-200 px-5 py-3 rounded-2xl shadow-2xl border border-amber-500/40 text-xs font-bold flex items-center gap-2 animate-bounce">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
-      {/* ========================================================
-          LEFT DARK SIDEBAR NAVIGATION (Fixed, Non-Scrolling)
-         ======================================================== */}
-      <aside className={`
-        fixed md:static top-14 sm:top-16 md:top-0 bottom-0 left-0 z-40 md:h-full w-72 bg-[#180E07] text-amber-100/90 border-r border-[#3D2415] 
+      {/* LEFT DARK SIDEBAR (Fixed, Non-Scrolling on Desktop) */}
+      <aside
+        className={`fixed md:static inset-y-0 left-0 z-40 md:h-full w-72 bg-[#180E07] text-amber-100/90 border-r border-[#3D2415]
         flex flex-col justify-between p-3.5 shrink-0 overflow-hidden transition-transform duration-300
-        ${isMobileNavOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-      `}>
+        ${isMobileNavOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}`}
+      >
         <div className="space-y-3 min-h-0 flex flex-col">
-
           {/* Header Brand */}
           <div className="px-2 pt-1 flex items-center justify-between border-b border-[#3D2415] pb-3 shrink-0">
             <div className="flex items-center gap-3">
@@ -318,19 +299,21 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
                 <span className="text-[10px] tracking-widest text-amber-400 uppercase font-extrabold block">Admin Panel</span>
               </div>
             </div>
-
             <button
+              type="button"
               onClick={() => setIsMobileNavOpen(false)}
-              className="md:hidden text-amber-300 hover:text-white p-1"
+              aria-label="Close navigation"
+              className="md:hidden text-amber-300 hover:text-white p-1.5 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          {/* Return to Public Website shortcut */}
+          {/* Return to Public Website */}
           <button
+            type="button"
             onClick={() => setActiveTab('home')}
-            className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#2B190E] hover:bg-[#3D2415] text-amber-300 text-xs font-bold border border-amber-500/30 transition-all shadow-sm group shrink-0 cursor-pointer"
+            className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-[#2B190E] hover:bg-[#3D2415] text-amber-300 text-xs font-bold border border-amber-500/30 transition-all shadow-sm group shrink-0 cursor-pointer"
           >
             <span className="flex items-center gap-2">
               <Globe className="w-4 h-4 text-amber-400 group-hover:rotate-12 transition-transform" />
@@ -339,30 +322,35 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
             <ExternalLink className="w-3.5 h-3.5 opacity-60" />
           </button>
 
-          {/* Navigation Links */}
-          <nav className="space-y-1 text-xs font-semibold overflow-hidden">
-            {navItems.map(item => {
+          {/* Navigation Items */}
+          <nav className="space-y-1 text-xs font-semibold overflow-hidden" aria-label="Admin sections">
+            {navItems.map((item) => {
               const IconComp = item.icon;
               const isSel = currentTab === item.id;
               return (
                 <button
+                  type="button"
                   key={item.id}
                   onClick={() => {
                     setCurrentTab(item.id);
                     setIsMobileNavOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl transition-all cursor-pointer ${isSel
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl transition-all cursor-pointer ${
+                    isSel
                       ? 'bg-[#3D2415] text-white font-bold border border-amber-500/40 shadow-inner'
-                      : 'text-amber-200/70 hover:text-white hover:bg-white/5'
-                    }`}
+                      : 'text-amber-200/75 hover:text-white hover:bg-white/5'
+                  }`}
                 >
-                  <div className="flex items-center gap-3">
-                    <IconComp className={`w-4 h-4 ${isSel ? 'text-amber-400' : 'text-amber-300/60'}`} />
-                    <span>{item.label}</span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <IconComp className={`w-4 h-4 shrink-0 ${isSel ? 'text-amber-400' : 'text-amber-300/60'}`} />
+                    <span className="truncate">{item.label}</span>
                   </div>
                   {item.badge !== undefined && (
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${isSel ? 'bg-amber-500 text-black' : 'bg-white/10 text-amber-300'
-                      }`}>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${
+                        isSel ? 'bg-amber-400 text-[#180E07]' : 'bg-amber-500/25 text-amber-300'
+                      }`}
+                    >
                       {item.badge}
                     </span>
                   )}
@@ -372,1140 +360,368 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
           </nav>
         </div>
 
-        {/* Footer Area: Admin Info & Logout */}
+        {/* Footer: Real User Avatar & Sign Out */}
         <div className="pt-3 border-t border-[#3D2415] space-y-2 shrink-0">
-          <div className="flex items-center gap-3 px-2 py-1.5 bg-[#20120A] rounded-xl border border-[#3D2415]">
+          <div className="flex items-center gap-2.5 px-2.5 py-1.5 bg-[#20120A] rounded-xl border border-[#3D2415]">
             <div className="w-8 h-8 rounded-lg bg-[#8B5E3C] text-white font-bold text-xs flex items-center justify-center shrink-0">
-              AD
+              {userInitials}
             </div>
             <div className="overflow-hidden">
-              <p className="text-xs font-bold text-white truncate">{adminUser?.fullName || 'Workshop Manager'}</p>
-              <p className="text-[10px] text-amber-400/80 truncate">@{adminUser?.username || 'admin'}</p>
+              <p className="text-xs font-bold text-white truncate">{adminUser?.fullName || adminUser?.username}</p>
+              <p className="text-[10px] text-amber-400/80 truncate">@{adminUser?.username}</p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onLogout}
-            className="w-full flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-bold text-red-400 hover:text-red-300 hover:bg-red-950/40 rounded-xl transition-colors border border-red-900/30 cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold text-red-400 hover:text-red-300 hover:bg-red-950/40 rounded-xl transition-colors border border-red-900/30 cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
-            <span>Sign Out (පද්ධතියෙන් ඉවත් වන්න)</span>
+            <span>Sign Out (ඉවත් වන්න)</span>
           </button>
         </div>
       </aside>
 
-      {/* Mobile nav backdrop */}
       {isMobileNavOpen && (
-        <div
-          onClick={() => setIsMobileNavOpen(false)}
-          className="fixed inset-0 bg-black/60 z-30 md:hidden"
-        />
+        <div onClick={() => setIsMobileNavOpen(false)} className="fixed inset-0 bg-black/60 z-30 md:hidden" />
       )}
 
-      {/* ========================================================
-          RIGHT MAIN CONTENT AREA
-         ======================================================== */}
-      <main className="flex-1 min-w-0 h-full p-4 sm:p-6 lg:p-8 space-y-6 overflow-y-auto">
-
-        {/* Top Header Row */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E8DEC8] pb-4">
-          <div className="flex items-center gap-3">
+      {/* RIGHT MAIN CONTENT AREA */}
+      <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+        {/* Single Clean Admin Topbar */}
+        <header className="bg-white border-b border-[#E8DEC8] px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0 z-20">
+          <div className="flex items-center gap-3 min-w-0">
             <button
+              type="button"
               onClick={() => setIsMobileNavOpen(true)}
-              className="md:hidden p-2 rounded-xl bg-white border border-[#E8DEC8] text-[#2B190E]"
+              aria-label="Open menu"
+              className="md:hidden p-2 rounded-xl bg-[#FAF4EB] border border-[#E8DEC8] text-[#2B190E] cursor-pointer"
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black font-heading text-[#2B190E]">
-                  {navItems.find(n => n.id === currentTab)?.label || 'Dashboard'}
+                <h1 className="text-base sm:text-xl font-black font-heading text-[#2B190E] truncate">
+                  {navItems.find((n) => n.id === currentTab)?.label || 'Dashboard'}
                 </h1>
-                <span className="text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                  Live System
+                {/* Real Server Status Indicator (Never fake) */}
+                <span
+                  className={`inline-flex items-center gap-1 text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border shrink-0 ${
+                    isServerConnected
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-red-50 text-red-800 border-red-200'
+                  }`}
+                >
+                  {isServerConnected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
+                  <span>{isServerConnected ? 'Server Connected' : 'Server Offline'}</span>
                 </span>
               </div>
-              <p className="text-xs text-[#7A6252] mt-0.5">
-                {currentTab === 'dashboard' && 'Workshop performance overview & quick management tools'}
-                {currentTab === 'custom-orders' && 'Review custom carpentry orders, dimensions, uploaded photos and production status'}
-                {currentTab === 'inquiries' && 'Customer contact inquiries, custom requests and WhatsApp follow-ups'}
-                {currentTab === 'products' && 'Manage workshop product catalog, categories and availability'}
-                {currentTab === 'gallery' && 'Showcase completed carpentry projects with full photos'}
-                {currentTab === 'settings' && 'Update workshop contact info, working hours and system configurations'}
-              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={() => setActiveTab('home')}
-              className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 bg-white hover:bg-amber-50 text-[#8B5E3C] border border-[#E8DEC8] rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
-            >
-              <Globe className="w-3.5 h-3.5" />
-              <span>View Website</span>
-            </button>
+            {/* Global Search */}
+            <div ref={searchBoxRef} className="relative hidden sm:block w-56 lg:w-72">
+              <Search className="w-3.5 h-3.5 text-[#7A6252] absolute left-3 top-2.5" />
+              <input
+                type="text"
+                value={globalQuery}
+                onChange={(e) => setGlobalQuery(e.target.value)}
+                placeholder="Quick search orders, phones..."
+                className="w-full pl-8 pr-3 py-2 rounded-xl bg-[#FAF4EB]/70 border border-[#E8DEC8] text-xs outline-none focus:border-[#8B5E3C]"
+              />
+              {searchingGlobal && (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#8B5E3C] absolute right-3 top-2.5" />
+              )}
 
-            <button
-              onClick={refreshData}
-              title="Refresh all data"
-              className="p-2 bg-white hover:bg-amber-50 text-[#7A6252] border border-[#E8DEC8] rounded-xl transition-all shadow-sm cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-[#E8DEC8] shadow-sm">
-              <div className="w-7 h-7 rounded-lg bg-[#8B5E3C] text-white font-bold text-xs flex items-center justify-center">
-                A
-              </div>
-              <span className="text-xs font-bold text-[#2B190E] hidden md:inline">Admin</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ========================================================
-            TAB 1: DASHBOARD OVERVIEW
-           ======================================================== */}
-        {currentTab === 'dashboard' && (
-          <div className="space-y-6 animate-fade-in">
-            {/* 4 Stats Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white border border-[#E8DEC8] rounded-2xl p-4 space-y-2 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#7A6252]">Custom Orders</span>
-                  <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center">
-                    <ShoppingBag className="w-4 h-4 text-amber-600" />
-                  </div>
-                </div>
-                <div className="text-2xl font-black text-[#2B190E] font-heading">{stats.totalOrders}</div>
-                <div className="text-[11px] text-amber-700 font-medium">
-                  {stats.pendingOrders} pending review &bull; {stats.completedOrders} completed
-                </div>
-              </div>
-
-              <div className="bg-white border border-[#E8DEC8] rounded-2xl p-4 space-y-2 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#7A6252]">Customer Inquiries</span>
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
-                    <MessageSquare className="w-4 h-4 text-blue-600" />
-                  </div>
-                </div>
-                <div className="text-2xl font-black text-[#2B190E] font-heading">{stats.totalInquiries}</div>
-                <div className="text-[11px] text-blue-700 font-medium">
-                  {stats.newInquiries} new uncontacted inquiries
-                </div>
-              </div>
-
-              <div className="bg-white border border-[#E8DEC8] rounded-2xl p-4 space-y-2 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#7A6252]">Catalog Products</span>
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 flex items-center justify-center">
-                    <Package className="w-4 h-4 text-emerald-600" />
-                  </div>
-                </div>
-                <div className="text-2xl font-black text-[#2B190E] font-heading">{stats.totalProducts}</div>
-                <div className="text-[11px] text-emerald-700 font-medium">
-                  Available in live showroom catalog
-                </div>
-              </div>
-
-              <div className="bg-white border border-[#E8DEC8] rounded-2xl p-4 space-y-2 shadow-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#7A6252]">Showcase Gallery</span>
-                  <div className="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center">
-                    <ImageIcon className="w-4 h-4 text-purple-600" />
-                  </div>
-                </div>
-                <div className="text-2xl font-black text-[#2B190E] font-heading">
-                  {gallery.length}
-                </div>
-                <div className="text-[11px] text-purple-700 font-medium">
-                  Completed works displayed in portfolio
-                </div>
-              </div>
-            </div>
-
-            {/* Quick Actions & Recent Custom Orders */}
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-              {/* Recent Orders (8 cols) */}
-              <div className="lg:col-span-8 bg-white border border-[#E8DEC8] rounded-2xl p-5 shadow-sm space-y-4">
-                <div className="flex items-center justify-between border-b border-[#E8DEC8] pb-3">
-                  <div>
-                    <h3 className="font-bold text-sm text-[#2B190E]">Recent Custom Orders</h3>
-                    <p className="text-[11px] text-[#7A6252]">Latest carpentry work orders submitted by clients</p>
-                  </div>
-                  <button
-                    onClick={() => setCurrentTab('custom-orders')}
-                    className="text-xs font-bold text-[#8B5E3C] hover:underline cursor-pointer"
-                  >
-                    View All ({customOrders.length}) &rarr;
-                  </button>
-                </div>
-
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-[#FAF4EB] text-[#7A6252] uppercase font-bold text-[10px] border-b border-[#E8DEC8]">
-                      <tr>
-                        <th className="p-3">Order #</th>
-                        <th className="p-3">Customer</th>
-                        <th className="p-3">Design / Type</th>
-                        <th className="p-3">Wood</th>
-                        <th className="p-3">Status</th>
-                        <th className="p-3 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#E8DEC8]">
-                      {customOrders.slice(0, 5).map(o => (
-                        <tr key={o.id} className="hover:bg-[#FAF4EB]/50 transition-colors">
-                          <td className="p-3 font-mono font-bold text-[#8B5E3C]">{o.orderNumber || `#${o.id}`}</td>
-                          <td className="p-3">
-                            <span className="font-semibold text-[#2B190E] block">{o.customerName}</span>
-                            <span className="text-[10px] text-[#7A6252]">{o.customerPhone}</span>
-                          </td>
-                          <td className="p-3">
-                            <span className="text-[#2B190E] font-medium block truncate max-w-[180px]">{o.designTitle || o.furnitureType}</span>
-                            <span className="text-[10px] text-amber-700 font-semibold">{o.isUploadedDesign ? 'Custom Upload' : 'Catalog 3D'}</span>
-                          </td>
-                          <td className="p-3 text-[#7A6252] text-[11px] truncate max-w-[120px]">{o.woodType || 'Teak'}</td>
-                          <td className="p-3">
-                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${o.status === 'Completed' ? 'bg-emerald-100 text-emerald-800' :
-                                o.status === 'In Progress' ? 'bg-blue-100 text-blue-800' :
-                                  o.status === 'Ready for Delivery' ? 'bg-purple-100 text-purple-800' :
-                                    'bg-amber-100 text-amber-800'
-                              }`}>
-                              {o.status}
-                            </span>
-                          </td>
-                          <td className="p-3 text-right">
+              {globalResults && (
+                <div className="absolute right-0 mt-1.5 w-80 bg-white border border-[#E8DEC8] rounded-2xl shadow-2xl p-3 space-y-2 z-50 max-h-96 overflow-y-auto text-xs">
+                  {(globalResults.orders?.length || 0) === 0 &&
+                  (globalResults.inquiries?.length || 0) === 0 &&
+                  (globalResults.products?.length || 0) === 0 ? (
+                    <p className="text-center text-[#7A6252] py-3">No matching records.</p>
+                  ) : (
+                    <>
+                      {globalResults.orders?.length > 0 && (
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-bold uppercase text-[#7A6252]">Orders</span>
+                          {globalResults.orders.map((o) => (
                             <button
-                              onClick={() => setSelectedOrderForView(o)}
-                              className="text-[11px] font-bold text-[#8B5E3C] hover:underline bg-[#FAF4EB] px-2.5 py-1 rounded-lg border border-[#E8DEC8]"
+                              key={o.id}
+                              type="button"
+                              onClick={() => {
+                                setInspectOrderId(o.id);
+                                setGlobalResults(null);
+                                setGlobalQuery('');
+                              }}
+                              className="w-full text-left p-2 rounded-xl hover:bg-[#FAF4EB] cursor-pointer"
                             >
-                              Inspect
+                              <span className="font-mono font-bold text-[#8B5E3C] mr-1.5">{o.orderNumber}</span>
+                              <span className="font-bold text-[#2B190E]">{o.customerName}</span>
+                              <span className="block text-[11px] text-[#7A6252]">{o.furnitureType} &bull; {o.customerPhone}</span>
                             </button>
-                          </td>
-                        </tr>
-                      ))}
-                      {customOrders.length === 0 && (
-                        <tr>
-                          <td colSpan="6" className="p-6 text-center text-xs text-[#7A6252]">
-                            No custom orders yet. Try submitting an order from the 3D Custom Order page!
-                          </td>
-                        </tr>
+                          ))}
+                        </div>
                       )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Right Column: Quick Actions + Recent Inquiries (4 cols) */}
-              <div className="lg:col-span-4 space-y-5">
-
-                {/* Quick Actions Panel */}
-                <div className="bg-white border border-[#E8DEC8] rounded-2xl p-5 shadow-sm space-y-3">
-                  <h3 className="font-bold text-sm text-[#2B190E] border-b border-[#E8DEC8] pb-2 flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-amber-600" />
-                    <span>Quick Actions</span>
-                  </h3>
-
-                  <div className="space-y-2">
-                    <button
-                      onClick={handleOpenAddProduct}
-                      className="w-full bg-[#2B190E] hover:bg-[#3D2415] text-white py-2.5 px-3 rounded-xl font-bold text-xs transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4 text-amber-400" />
-                      <span>Add New Product to Catalog</span>
-                    </button>
-
-                    <button
-                      onClick={() => setIsGalleryModalOpen(true)}
-                      className="w-full bg-white hover:bg-amber-50 text-[#2B190E] border border-[#E8DEC8] py-2.5 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <ImageIcon className="w-4 h-4 text-[#8B5E3C]" />
-                      <span>Add Project to Showcase</span>
-                    </button>
-
-                    <button
-                      onClick={() => setCurrentTab('custom-orders')}
-                      className="w-full bg-amber-50 hover:bg-amber-100 text-[#8B4513] border border-amber-200 py-2.5 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <ShoppingBag className="w-4 h-4" />
-                      <span>Manage All Custom Orders</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Recent Inquiries Card */}
-                <div className="bg-white border border-[#E8DEC8] rounded-2xl p-5 shadow-sm space-y-3">
-                  <div className="flex items-center justify-between border-b border-[#E8DEC8] pb-2">
-                    <h3 className="font-bold text-sm text-[#2B190E]">New Inquiries</h3>
-                    <button
-                      onClick={() => setCurrentTab('inquiries')}
-                      className="text-[11px] font-bold text-[#8B5E3C] hover:underline"
-                    >
-                      View All ({inquiries.length})
-                    </button>
-                  </div>
-
-                  <div className="space-y-2.5 max-h-[260px] overflow-y-auto">
-                    {inquiries.slice(0, 4).map((inq) => (
-                      <div key={inq.id} className="p-3 bg-[#FAF4EB]/60 rounded-xl border border-[#E8DEC8] space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-[#2B190E]">{inq.name || inq.customerName || 'Inquirer'}</span>
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${inq.status === 'NEW' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'
-                            }`}>
-                            {inq.status}
-                          </span>
+                      {globalResults.inquiries?.length > 0 && (
+                        <div className="space-y-1 pt-1 border-t border-[#E8DEC8]">
+                          <span className="text-[10px] font-bold uppercase text-[#7A6252]">Inquiries</span>
+                          {globalResults.inquiries.map((i) => (
+                            <button
+                              key={i.id}
+                              type="button"
+                              onClick={() => {
+                                setCurrentTab('inquiries');
+                                setGlobalResults(null);
+                                setGlobalQuery('');
+                              }}
+                              className="w-full text-left p-2 rounded-xl hover:bg-[#FAF4EB] cursor-pointer"
+                            >
+                              <span className="font-bold text-[#2B190E]">{i.customerName}</span>
+                              <span className="block text-[11px] text-[#7A6252]">{i.customerPhone} &bull; {i.status}</span>
+                            </button>
+                          ))}
                         </div>
-                        <p className="text-[11px] text-[#7A6252] truncate">{inq.message || inq.topic || 'Inquiry message'}</p>
-                        <div className="flex items-center justify-between pt-1">
-                          <span className="text-[10px] text-gray-500">{inq.phone || inq.createdAt}</span>
-                          <a
-                            href={`https://wa.me/${(inq.phone || '94779743901').replace(/\D/g, '')}?text=Hello%20${encodeURIComponent(inq.name || '')},%20regarding%20your%20carpentry%20inquiry%20at%20Wadu%20Maduwa:`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-[10px] font-bold text-emerald-700 hover:underline flex items-center gap-1"
-                          >
-                            <Send className="w-3 h-3" /> WhatsApp
-                          </a>
+                      )}
+                      {globalResults.products?.length > 0 && (
+                        <div className="space-y-1 pt-1 border-t border-[#E8DEC8]">
+                          <span className="text-[10px] font-bold uppercase text-[#7A6252]">Catalog Products</span>
+                          {globalResults.products.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => {
+                                setCurrentTab('products');
+                                setGlobalResults(null);
+                                setGlobalQuery('');
+                              }}
+                              className="w-full text-left p-2 rounded-xl hover:bg-[#FAF4EB] cursor-pointer"
+                            >
+                              <span className="font-bold text-[#2B190E]">{p.productName}</span>
+                              <span className="block text-[11px] text-[#7A6252]">{p.categoryName}</span>
+                            </button>
+                          ))}
                         </div>
-                      </div>
-                    ))}
-                    {inquiries.length === 0 && (
-                      <p className="text-xs text-[#7A6252] text-center py-4">No recent inquiries.</p>
-                    )}
-                  </div>
-                </div>
-
-              </div>
-
-            </div>
-          </div>
-        )}
-
-        {/* ========================================================
-            TAB 2: CUSTOM 3D ORDERS
-           ======================================================== */}
-        {currentTab === 'custom-orders' && (
-          <div className="space-y-5 animate-fade-in">
-            {/* Filter Chips & Search Bar */}
-            <div className="bg-white border border-[#E8DEC8] rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-              {/* Search */}
-              <div className="relative w-full md:w-80">
-                <Search className="w-4 h-4 text-[#7A6252] absolute left-3.5 top-3" />
-                <input
-                  type="text"
-                  placeholder="Search by customer, order #, or item..."
-                  value={orderSearch}
-                  onChange={(e) => setOrderSearch(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 bg-[#FAF4EB]/60 rounded-xl border border-[#E8DEC8] text-xs font-medium focus:outline-none focus:border-[#8B5E3C]"
-                />
-              </div>
-
-              {/* Status Filter Chips */}
-              <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto">
-                {['ALL', 'Pending Review', 'In Progress', 'Ready for Delivery', 'Completed', 'Cancelled'].map(st => (
-                  <button
-                    key={st}
-                    onClick={() => setOrderFilter(st)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${orderFilter === st
-                        ? 'bg-[#2B190E] text-white shadow-sm'
-                        : 'bg-[#FAF4EB] text-[#7A6252] hover:bg-amber-100/60 border border-[#E8DEC8]'
-                      }`}
-                  >
-                    {st === 'ALL' ? 'All Orders' : st}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Custom Orders Grid / Table */}
-            <div className="bg-white border border-[#E8DEC8] rounded-2xl shadow-sm overflow-hidden">
-              <div className="p-4 border-b border-[#E8DEC8] flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold text-sm text-[#2B190E]">Carpentry Custom Orders ({filteredOrders.length})</h3>
-                  <p className="text-[11px] text-[#7A6252]">Click inspect to view uploaded reference photos, customization details, dimensions and contact customer</p>
-                </div>
-              </div>
-
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-[#FAF4EB] text-[#7A6252] uppercase font-bold text-[10px] border-b border-[#E8DEC8]">
-                    <tr>
-                      <th className="p-3.5">Order Info</th>
-                      <th className="p-3.5">Customer & District</th>
-                      <th className="p-3.5">Design Preview</th>
-                      <th className="p-3.5">Wood & Polish</th>
-                      <th className="p-3.5">Dimensions</th>
-                      <th className="p-3.5">Status</th>
-                      <th className="p-3.5 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E8DEC8]">
-                    {filteredOrders.map(order => (
-                      <tr key={order.id} className="hover:bg-[#FAF4EB]/40 transition-colors">
-                        <td className="p-3.5">
-                          <span className="font-mono font-bold text-[#8B5E3C] block">{order.orderNumber || `#${order.id}`}</span>
-                          <span className="text-[10px] text-[#7A6252]">{order.createdAt || 'Recent'}</span>
-                        </td>
-                        <td className="p-3.5">
-                          <span className="font-bold text-[#2B190E] block">{order.customerName}</span>
-                          <span className="text-[10px] text-[#7A6252] flex items-center gap-1">
-                            <Phone className="w-3 h-3 text-[#8B5E3C]" /> {order.customerPhone}
-                          </span>
-                          {order.customerDistrict && (
-                            <span className="text-[10px] text-gray-500 flex items-center gap-1 mt-0.5">
-                              <MapPin className="w-3 h-3" /> {order.customerDistrict}
-                            </span>
-                          )}
-                        </td>
-                        <td className="p-3.5">
-                          <div className="flex items-center gap-2.5">
-                            {order.designImage ? (
-                              <img
-                                src={order.designImage}
-                                alt="Design"
-                                className="w-12 h-12 object-cover rounded-lg border border-[#E8DEC8] shadow-sm shrink-0 bg-white"
-                              />
-                            ) : (
-                              <div className="w-12 h-12 rounded-lg bg-amber-100 text-[#8B5E3C] flex items-center justify-center font-bold text-xs shrink-0">
-                                IMG
-                              </div>
-                            )}
-                            <div className="max-w-[150px]">
-                              <p className="font-bold text-[#2B190E] truncate">{order.designTitle || order.furnitureType}</p>
-                              <span className="text-[10px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                                {order.isUploadedDesign ? 'Customer Upload' : 'Custom Order'}
-                              </span>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="p-3.5">
-                          <span className="font-semibold text-[#2B190E] block truncate max-w-[140px]">{order.woodType || 'Teak'}</span>
-                          <span className="text-[10px] text-[#7A6252] truncate block max-w-[140px]">{order.finish || 'Standard'}</span>
-                        </td>
-                        <td className="p-3.5 font-mono text-[11px] font-semibold text-[#2B190E]">
-                          {order.dimensions || 'Custom'}
-                        </td>
-                        <td className="p-3.5">
-                          <select
-                            value={order.status}
-                            onChange={(e) => handleUpdateOrderStatus(order.id, e.target.value)}
-                            className="bg-[#FAF4EB] border border-[#E8DEC8] rounded-lg px-2.5 py-1 text-xs font-bold text-[#2B190E] focus:outline-none focus:border-[#8B5E3C]"
-                          >
-                            <option value="Pending Review">Pending Review</option>
-                            <option value="In Progress">In Progress</option>
-                            <option value="Ready for Delivery">Ready for Delivery</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Cancelled">Cancelled</option>
-                          </select>
-                        </td>
-                        <td className="p-3.5 text-right space-x-1.5">
-                          <button
-                            onClick={() => setSelectedOrderForView(order)}
-                            className="p-1.5 rounded-lg bg-[#FAF4EB] hover:bg-amber-100 text-[#8B5E3C] border border-[#E8DEC8] transition-colors"
-                            title="Inspect Order Details & 3D"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                          </button>
-                          <a
-                            href={`https://wa.me/${(order.customerPhone || '94779743901').replace(/\D/g, '')}?text=Hello%20${encodeURIComponent(order.customerName || '')},%20we%20are%20reviewing%20your%20Wadu%20Maduwa%20Order%20${encodeURIComponent(order.orderNumber || '')}:`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors inline-block"
-                            title="Chat on WhatsApp"
-                          >
-                            <Send className="w-3.5 h-3.5" />
-                          </a>
-                          <button
-                            onClick={() => handleDeleteOrder(order.id)}
-                            className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors"
-                            title="Delete Order"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                    {filteredOrders.length === 0 && (
-                      <tr>
-                        <td colSpan="7" className="p-8 text-center text-xs text-[#7A6252]">
-                          No custom orders found matching this filter.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ========================================================
-            TAB 3: CUSTOMER INQUIRIES
-           ======================================================== */}
-        {currentTab === 'inquiries' && (
-          <div className="space-y-5 animate-fade-in">
-            {/* Filter Tabs */}
-            <div className="bg-white border border-[#E8DEC8] rounded-2xl p-4 shadow-sm flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-sm text-[#2B190E]">Customer Inquiry Desk</h3>
-                <p className="text-[11px] text-[#7A6252]">Direct quote requests, workshop visits, and custom carpentry queries</p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {['ALL', 'NEW', 'CONTACTED', 'RESOLVED'].map(st => (
-                  <button
-                    key={st}
-                    onClick={() => setInquiryFilter(st)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${inquiryFilter === st
-                        ? 'bg-[#2B190E] text-white'
-                        : 'bg-[#FAF4EB] text-[#7A6252] border border-[#E8DEC8] hover:bg-amber-100/60'
-                      }`}
-                  >
-                    {st}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Inquiries Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredInquiries.map(inq => (
-                <div key={inq.id} className="bg-white border border-[#E8DEC8] rounded-2xl p-4 shadow-sm flex flex-col justify-between space-y-3">
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <h4 className="font-bold text-sm text-[#2B190E]">{inq.name || inq.customerName || 'Customer'}</h4>
-                        <span className="text-[11px] text-[#8B5E3C] font-semibold flex items-center gap-1">
-                          <Phone className="w-3 h-3" /> {inq.phone || 'No phone'}
-                        </span>
-                      </div>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${inq.status === 'NEW' ? 'bg-red-100 text-red-700 border border-red-200' :
-                          inq.status === 'CONTACTED' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
-                            'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                        }`}>
-                        {inq.status}
-                      </span>
-                    </div>
-
-                    {inq.email && (
-                      <p className="text-[10px] text-gray-500">{inq.email}</p>
-                    )}
-
-                    <div className="bg-[#FAF4EB] p-2.5 rounded-xl border border-[#E8DEC8]">
-                      <p className="text-xs text-[#2B190E] leading-relaxed italic">
-                        "{inq.message || inq.topic || 'Inquiry message'}"
-                      </p>
-                    </div>
-
-                    <p className="text-[10px] text-[#7A6252]">Received: {inq.createdAt || 'Recent'}</p>
-                  </div>
-
-                  {/* Actions */}
-                  <div className="pt-2 border-t border-[#E8DEC8] flex items-center justify-between gap-2">
-                    <select
-                      value={inq.status}
-                      onChange={(e) => handleUpdateInquiryStatus(inq.id, e.target.value)}
-                      className="text-[11px] font-bold bg-[#FAF4EB] border border-[#E8DEC8] rounded-lg px-2 py-1 text-[#2B190E] focus:outline-none"
-                    >
-                      <option value="NEW">NEW</option>
-                      <option value="CONTACTED">CONTACTED</option>
-                      <option value="RESOLVED">RESOLVED</option>
-                    </select>
-
-                    <div className="flex items-center gap-1">
-                      <a
-                        href={`https://wa.me/${(inq.phone || '94779743901').replace(/\D/g, '')}?text=Hello%20${encodeURIComponent(inq.name || '')},%20this%20is%20Wadu%20Maduwa%20Carpentry%20Workshop.%20We%20received%20your%20inquiry:`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center gap-1"
-                      >
-                        <Send className="w-3 h-3" /> WhatsApp
-                      </a>
-                      <button
-                        onClick={() => handleDeleteInquiry(inq.id)}
-                        className="p-1.5 text-red-500 hover:text-red-700 rounded-lg hover:bg-red-50"
-                        title="Delete Inquiry"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-
-              {filteredInquiries.length === 0 && (
-                <div className="col-span-full bg-white border border-[#E8DEC8] rounded-2xl p-8 text-center text-xs text-[#7A6252]">
-                  No inquiries found in this view.
+                      )}
+                    </>
+                  )}
                 </div>
               )}
             </div>
-          </div>
-        )}
 
-        {/* ========================================================
-            TAB 4: CATALOG PRODUCTS CRUD
-           ======================================================== */}
-        {currentTab === 'products' && (
-          <div className="space-y-5 animate-fade-in">
-            {/* Header with Search and Add Product Button */}
-            <div className="bg-white border border-[#E8DEC8] rounded-2xl p-4 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-3 w-full md:w-auto">
-                <div className="relative w-full md:w-64">
-                  <Search className="w-4 h-4 text-[#7A6252] absolute left-3.5 top-3" />
-                  <input
-                    type="text"
-                    placeholder="Search catalog products..."
-                    value={productSearch}
-                    onChange={(e) => setProductSearch(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 bg-[#FAF4EB]/60 rounded-xl border border-[#E8DEC8] text-xs font-medium focus:outline-none focus:border-[#8B5E3C]"
-                  />
-                </div>
-
-                <select
-                  value={productCategoryFilter}
-                  onChange={(e) => setProductCategoryFilter(e.target.value)}
-                  className="bg-[#FAF4EB] border border-[#E8DEC8] rounded-xl px-3 py-2 text-xs font-bold text-[#2B190E] focus:outline-none"
-                >
-                  <option value="ALL">All Categories</option>
-                  <option value="1">Wooden Doors (දොරවල්)</option>
-                  <option value="2">Pantry Cupboards (පැන්ට්‍රි කබඩ්)</option>
-                  <option value="3">Staircases & Railings (පඩිපෙළ)</option>
-                </select>
-              </div>
-
-              <button
-                onClick={handleOpenAddProduct}
-                className="w-full md:w-auto bg-[#2B190E] hover:bg-[#3D2415] text-white px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-sm cursor-pointer"
-              >
-                <Plus className="w-4 h-4 text-amber-400" />
-                <span>Add New Product (නව භාණ්ඩයක්)</span>
-              </button>
-            </div>
-
-            {/* Products Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {filteredProducts.map(p => (
-                <div key={p.id} className="bg-white border border-[#E8DEC8] rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
-                  <div>
-                    <div className="relative h-44 bg-[#FAF4EB] overflow-hidden group">
-                      <img
-                        src={p.imageUrl}
-                        alt={p.productName}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => { e.target.src = '/images/doors/IMG_6930.PNG'; }}
-                      />
-                      <span className={`absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold shadow ${p.available ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'
-                        }`}>
-                        {p.available ? 'In Stock / Ready' : 'Custom Order Only'}
-                      </span>
-                    </div>
-
-                    <div className="p-4 space-y-1.5">
-                      <h4 className="font-bold text-sm text-[#2B190E] line-clamp-1">{p.productName}</h4>
-                      <p className="text-[11px] text-[#7A6252] line-clamp-2 leading-relaxed">{p.description}</p>
-                    </div>
-                  </div>
-
-                  <div className="p-4 pt-0 border-t border-[#E8DEC8]/60 flex items-center justify-between gap-2 mt-2">
-                    <button
-                      onClick={() => handleOpenEditProduct(p)}
-                      className="flex-1 py-1.5 px-3 bg-[#FAF4EB] hover:bg-amber-100 text-[#8B5E3C] font-bold text-xs rounded-xl border border-[#E8DEC8] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                      <Edit className="w-3.5 h-3.5" />
-                      <span>Edit</span>
-                    </button>
-                    <button
-                      onClick={() => handleDeleteProduct(p.id)}
-                      className="p-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl border border-red-200 transition-colors cursor-pointer"
-                      title="Delete Product"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-
-              {filteredProducts.length === 0 && (
-                <div className="col-span-full bg-white border border-[#E8DEC8] rounded-2xl p-8 text-center text-xs text-[#7A6252]">
-                  No products found. Click "Add New Product" to populate the catalog!
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ========================================================
-            TAB 5: SHOWCASE GALLERY
-           ======================================================== */}
-        {currentTab === 'gallery' && (
-          <div className="space-y-5 animate-fade-in">
-            <div className="bg-white border border-[#E8DEC8] rounded-2xl p-4 shadow-sm flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-sm text-[#2B190E]">Completed Works Gallery Showcase</h3>
-                <p className="text-[11px] text-[#7A6252]">Photographs displayed in the public workshop showcase portfolio</p>
-              </div>
-
-              <button
-                onClick={() => setIsGalleryModalOpen(true)}
-                className="bg-[#2B190E] hover:bg-[#3D2415] text-white px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm cursor-pointer"
-              >
-                <Plus className="w-4 h-4 text-amber-400" />
-                <span>Add Showcase Photo</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {gallery.map(item => (
-                <div key={item.id} className="bg-white border border-[#E8DEC8] rounded-2xl overflow-hidden shadow-sm flex flex-col justify-between">
-                  <div className="relative h-48 bg-[#FAF4EB]">
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      className="w-full h-full object-cover"
-                      onError={(e) => { e.target.src = '/images/doors/IMG_6930.PNG'; }}
-                    />
-                    <span className="absolute top-2.5 left-2.5 bg-black/70 backdrop-blur-sm text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">
-                      {item.category}
-                    </span>
-                  </div>
-
-                  <div className="p-4 space-y-2">
-                    <h4 className="font-bold text-sm text-[#2B190E]">{item.title}</h4>
-                    <p className="text-xs text-[#7A6252] leading-relaxed">{item.description}</p>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-[#E8DEC8]">
-                      <span className="text-[10px] text-gray-500">{item.completedDate || '2026 Work'}</span>
-                      <button
-                        onClick={() => handleDeleteGalleryItem(item.id)}
-                        className="text-xs font-bold text-red-600 hover:text-red-800 flex items-center gap-1"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" /> Remove
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ========================================================
-            TAB 6: WORKSHOP SETTINGS
-           ======================================================== */}
-        {currentTab === 'settings' && (
-          <div className="space-y-6 animate-fade-in max-w-4xl">
-            <div className="bg-white border border-[#E8DEC8] rounded-2xl p-6 shadow-sm space-y-6">
-              <div className="border-b border-[#E8DEC8] pb-4">
-                <h3 className="font-bold text-base text-[#2B190E]">Workshop Profile & Contact Information</h3>
-                <p className="text-xs text-[#7A6252]">These details are reflected across the website header, footer, and customer communications</p>
-              </div>
-
-              <form onSubmit={handleSaveSettings} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Workshop Business Name</label>
-                  <input
-                    type="text"
-                    value={workshopSettings.workshopName}
-                    onChange={(e) => setWorkshopSettings({ ...workshopSettings, workshopName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Primary Phone Hotline</label>
-                    <input
-                      type="text"
-                      value={workshopSettings.phone}
-                      onChange={(e) => setWorkshopSettings({ ...workshopSettings, phone: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">WhatsApp Direct Number (No +)</label>
-                    <input
-                      type="text"
-                      value={workshopSettings.whatsapp}
-                      onChange={(e) => setWorkshopSettings({ ...workshopSettings, whatsapp: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Workshop Physical Address</label>
-                  <input
-                    type="text"
-                    value={workshopSettings.address}
-                    onChange={(e) => setWorkshopSettings({ ...workshopSettings, address: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Operating Hours</label>
-                    <input
-                      type="text"
-                      value={workshopSettings.openingHours}
-                      onChange={(e) => setWorkshopSettings({ ...workshopSettings, openingHours: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Master Craftsman / Contact Person</label>
-                    <input
-                      type="text"
-                      value={workshopSettings.leadCarpenter}
-                      onChange={(e) => setWorkshopSettings({ ...workshopSettings, leadCarpenter: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                    />
-                  </div>
-                </div>
-
-                <div className="pt-2 flex items-center justify-between">
-                  <button
-                    type="submit"
-                    className="bg-[#2B190E] hover:bg-[#3D2415] text-white px-6 py-2.5 rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm cursor-pointer"
-                  >
-                    <Save className="w-4 h-4 text-amber-400" />
-                    <span>Save Workshop Profile</span>
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            {/* Danger Zone / Demo Data Reset */}
-            <div className="bg-red-50/50 border border-red-200 rounded-2xl p-6 shadow-sm space-y-3">
-              <h4 className="font-bold text-sm text-red-900 flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-red-600" />
-                <span>Demo Data Management & Reset</span>
-              </h4>
-              <p className="text-xs text-red-700">
-                If you made experimental edits or want to restore default sample custom orders, products, inquiries, and gallery photos, you can reset the store with one click.
-              </p>
+            {/* Notification Bell */}
+            <div className="relative">
               <button
                 type="button"
-                onClick={handleResetDemoData}
-                className="bg-white hover:bg-red-50 text-red-700 border border-red-300 px-4 py-2 rounded-xl font-bold text-xs transition-colors flex items-center gap-2 cursor-pointer"
+                onClick={() => setNotifOpen((p) => !p)}
+                aria-label="Notifications"
+                className="relative p-2 rounded-xl bg-[#FAF4EB] hover:bg-amber-100 text-[#2B190E] border border-[#E8DEC8] cursor-pointer"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Restore Original Demo Data</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-      </main>
-
-      {/* ========================================================
-          MODAL 1: VIEW FULL CUSTOM ORDER SPECIFICATION & 3D
-         ======================================================== */}
-      {selectedOrderForView && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-[#E8DEC8] space-y-5 animate-scale-up max-h-[90vh] overflow-y-auto">
-
-            <div className="flex items-center justify-between border-b border-[#E8DEC8] pb-3">
-              <div>
-                <span className="font-mono text-xs font-bold text-[#8B5E3C]">{selectedOrderForView.orderNumber || `#${selectedOrderForView.id}`}</span>
-                <h3 className="font-black text-lg text-[#2B190E]">{selectedOrderForView.designTitle || selectedOrderForView.furnitureType}</h3>
-              </div>
-              <button
-                onClick={() => setSelectedOrderForView(null)}
-                className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Design Image & Visual Details */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bg-[#FAF4EB] rounded-2xl p-2 border border-[#E8DEC8] flex items-center justify-center">
-                {selectedOrderForView.designImage ? (
-                  <img
-                    src={selectedOrderForView.designImage}
-                    alt="Custom Carpentry Design"
-                    className="max-h-64 object-contain rounded-xl"
-                  />
-                ) : (
-                  <div className="h-48 flex items-center justify-center text-xs text-[#7A6252] font-semibold">
-                    No Design Image Available
-                  </div>
+                <Bell className="w-4 h-4" />
+                {notifications.count > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center">
+                    {notifications.count > 99 ? '99+' : notifications.count}
+                  </span>
                 )}
-              </div>
-
-              <div className="space-y-3 text-xs">
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-[#7A6252] block">Client Name</label>
-                  <p className="font-bold text-sm text-[#2B190E]">{selectedOrderForView.customerName}</p>
-                </div>
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-[#7A6252] block">Phone / WhatsApp</label>
-                  <p className="font-semibold text-[#2B190E]">{selectedOrderForView.customerPhone}</p>
-                </div>
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-[#7A6252] block">District / Delivery Address</label>
-                  <p className="text-[#2B190E]">{selectedOrderForView.customerDistrict || 'Not specified'} &bull; {selectedOrderForView.customerAddress || 'No address'}</p>
-                </div>
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-[#7A6252] block">Selected Product Type</label>
-                  <p className="font-semibold text-[#2B190E]">{selectedOrderForView.furnitureType || 'Custom Carpentry'}</p>
-                </div>
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-[#7A6252] block">Timber Wood Selection</label>
-                  <p className="font-semibold text-[#8B5E3C]">{selectedOrderForView.woodType || 'Teak'}</p>
-                </div>
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-[#7A6252] block">Finish & Polish</label>
-                  <p className="text-[#2B190E]">{selectedOrderForView.finish || 'Natural PU'}</p>
-                </div>
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-[#7A6252] block">Dimensions (L &times; W &times; H)</label>
-                  <p className="font-mono text-[#2B190E]">{selectedOrderForView.dimensions || 'Custom'}</p>
-                </div>
-                <div>
-                  <label className="text-[10px] uppercase font-bold text-[#7A6252] block">Order Date</label>
-                  <p className="text-[#2B190E]">{selectedOrderForView.createdAt || 'Recent'}</p>
-                </div>
-              </div>
-            </div>
-
-            {selectedOrderForView.orderDescription && (
-              <div className="bg-[#FAF4EB] p-3 rounded-2xl border border-[#E8DEC8]">
-                <label className="text-[10px] uppercase font-bold text-[#7A6252] block mb-1">Customer Special Requests & Carving Notes</label>
-                <p className="text-xs text-[#2B190E] leading-relaxed">{selectedOrderForView.orderDescription}</p>
-              </div>
-            )}
-
-            {/* Status Changer & WhatsApp Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E8DEC8]">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-[#2B190E]">Update Status:</span>
-                <select
-                  value={selectedOrderForView.status}
-                  onChange={(e) => handleUpdateOrderStatus(selectedOrderForView.id, e.target.value)}
-                  className="bg-[#FAF4EB] border border-[#E8DEC8] rounded-xl px-3 py-1.5 text-xs font-bold text-[#2B190E] focus:outline-none"
-                >
-                  <option value="Pending Review">Pending Review</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Ready for Delivery">Ready for Delivery</option>
-                  <option value="Completed">Completed</option>
-                  <option value="Cancelled">Cancelled</option>
-                </select>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <a
-                  href={`https://wa.me/${(selectedOrderForView.customerPhone || '94779743901').replace(/\D/g, '')}?text=Hello%20${encodeURIComponent(selectedOrderForView.customerName || '')},%20this%20is%20Wadu%20Maduwa%20regarding%20Order%20${encodeURIComponent(selectedOrderForView.orderNumber || '')}:`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-2 transition-colors"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>Chat on WhatsApp</span>
-                </a>
-
-                <button
-                  onClick={() => setSelectedOrderForView(null)}
-                  className="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-xl font-bold text-xs"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================
-          MODAL 2: ADD / EDIT PRODUCT MODAL
-         ======================================================== */}
-      {isProductModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#E8DEC8] space-y-5 animate-scale-up">
-            <div className="flex items-center justify-between border-b border-[#E8DEC8] pb-3">
-              <h3 className="font-bold text-base text-[#2B190E]">
-                {editingProduct ? 'Edit Catalog Product' : 'Add New Product to Catalog'}
-              </h3>
-              <button
-                onClick={() => setIsProductModalOpen(false)}
-                className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500"
-              >
-                <X className="w-5 h-5" />
               </button>
+
+              {notifOpen && (
+                <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E8DEC8] rounded-2xl shadow-2xl p-3 z-50 space-y-2">
+                  <div className="flex items-center justify-between border-b border-[#E8DEC8] pb-2">
+                    <span className="text-xs font-black text-[#2B190E]">Alerts &amp; Action Items ({notifications.count})</span>
+                    <button
+                      type="button"
+                      onClick={() => setNotifOpen(false)}
+                      className="text-[#7A6252] hover:text-[#2B190E] cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="space-y-1.5 max-h-80 overflow-y-auto">
+                    {(notifications.items || []).length === 0 ? (
+                      <p className="text-xs text-[#7A6252] text-center py-4">No pending alerts.</p>
+                    ) : (
+                      notifications.items.map((n) => (
+                        <button
+                          key={n.id}
+                          type="button"
+                          onClick={() => {
+                            setNotifOpen(false);
+                            if (n.targetTab === 'custom-orders' && n.entityId) {
+                              setInspectOrderId(n.entityId);
+                            } else {
+                              setCurrentTab(n.targetTab || 'dashboard');
+                            }
+                          }}
+                          className="w-full text-left p-2.5 rounded-xl bg-[#FAF4EB]/60 hover:bg-[#FAF4EB] border border-[#E8DEC8] flex items-start gap-2 cursor-pointer"
+                        >
+                          <AlertTriangle
+                            className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                              n.severity === 'danger'
+                                ? 'text-red-600'
+                                : n.severity === 'warning'
+                                  ? 'text-amber-600'
+                                  : 'text-sky-600'
+                            }`}
+                          />
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#2B190E] truncate">{n.title}</p>
+                            <p className="text-[11px] text-[#7A6252] truncate">{n.subtitle}</p>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
-            <form onSubmit={handleSaveProduct} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Product Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Teak King Size Bed"
-                  value={productForm.productName}
-                  onChange={(e) => setProductForm({ ...productForm, productName: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Category</label>
-                <select
-                  value={productForm.categoryId}
-                  onChange={(e) => setProductForm({ ...productForm, categoryId: Number(e.target.value) })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none"
-                >
-                  <option value={1}>Wooden Doors (දොරවල්)</option>
-                  <option value={2}>Pantry Cupboards (පැන්ට්‍රි කබඩ්)</option>
-                  <option value={3}>Staircases & Railings (පඩිපෙළ)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Image URL / Path</label>
-                <input
-                  type="text"
-                  placeholder="/images/doors/IMG_6930.PNG or https://..."
-                  value={productForm.imageUrl}
-                  onChange={(e) => setProductForm({ ...productForm, imageUrl: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Description & Wood Species</label>
-                <textarea
-                  rows="2"
-                  placeholder="Crafted with pure solid Ceylon teak, termite resistant..."
-                  value={productForm.description}
-                  onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                ></textarea>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="inStock"
-                  checked={productForm.available}
-                  onChange={(e) => setProductForm({ ...productForm, available: e.target.checked })}
-                  className="w-4 h-4 text-[#8B5E3C] rounded border-gray-300"
-                />
-                <label htmlFor="inStock" className="text-xs font-bold text-[#2B190E] cursor-pointer">
-                  In Stock / Ready in Showroom
-                </label>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E8DEC8]">
-                <button
-                  type="button"
-                  onClick={() => setIsProductModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="bg-[#2B190E] hover:bg-[#3D2415] text-white px-5 py-2 rounded-xl text-xs font-bold shadow-sm"
-                >
-                  {editingProduct ? 'Save Changes' : 'Create Product'}
-                </button>
-              </div>
-            </form>
+            <button
+              type="button"
+              onClick={refreshAll}
+              title="Refresh data from server"
+              className="p-2 bg-white hover:bg-[#FAF4EB] text-[#7A6252] border border-[#E8DEC8] rounded-xl cursor-pointer"
+            >
+              <RotateCcw className={`w-4 h-4 ${loading ? 'animate-spin text-[#8B5E3C]' : ''}`} />
+            </button>
           </div>
-        </div>
-      )}
+        </header>
 
-      {/* ========================================================
-          MODAL 3: ADD GALLERY ITEM MODAL
-         ======================================================== */}
-      {isGalleryModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E8DEC8] space-y-4 animate-scale-up">
-            <div className="flex items-center justify-between border-b border-[#E8DEC8] pb-3">
-              <h3 className="font-bold text-base text-[#2B190E]">Add Project Showcase Photo</h3>
-              <button
-                onClick={() => setIsGalleryModalOpen(false)}
-                className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+        {/* Scrollable Content Pane */}
+        <main className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-5">
+          <ErrorBanner message={serverError} onRetry={refreshAll} />
 
-            <form onSubmit={handleSaveGalleryItem} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Project Title</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Luxury Kalutara Villa Entrance Door"
-                  value={galleryForm.title}
-                  onChange={(e) => setGalleryForm({ ...galleryForm, title: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                />
-              </div>
+          {currentTab === 'dashboard' && (
+            <AdminOverviewTab
+              stats={stats}
+              range={statsRange}
+              onRangeChange={setStatsRange}
+              onGoToOrdersWithStatus={handleGoToOrdersWithStatus}
+              onGoToOverdue={handleGoToOverdue}
+              onInspectOrder={(id) => setInspectOrderId(id)}
+              onNavigate={setCurrentTab}
+              onOpenNewOrder={() => {
+                setEditingOrder(null);
+                setOrderFormOpen(true);
+              }}
+              onOpenNewProduct={() => {
+                setCurrentTab('products');
+                setAddProductSignal(true);
+              }}
+              onOpenNewGallery={() => {
+                setCurrentTab('gallery');
+                setAddGallerySignal(true);
+              }}
+            />
+          )}
 
-              <div>
-                <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Category</label>
-                <select
-                  value={galleryForm.category}
-                  onChange={(e) => setGalleryForm({ ...galleryForm, category: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none"
-                >
-                  <option value="Wooden Doors">Wooden Doors (දොරවල්)</option>
-                  <option value="Pantry Cupboards">Pantry Cupboards (පැන්ට්‍රි කබඩ්)</option>
-                  <option value="Staircases">Staircases & Railings (පඩිපෙළ)</option>
-                </select>
-              </div>
+          {currentTab === 'custom-orders' && (
+            <AdminOrdersTab
+              ordersData={ordersData}
+              filters={orderFilters}
+              onFiltersChange={setOrderFilters}
+              onInspectOrder={(id) => setInspectOrderId(id)}
+              onOpenNewOrder={() => {
+                setEditingOrder(null);
+                setOrderFormOpen(true);
+              }}
+              onRefresh={refreshAll}
+              workshopSettings={settings}
+              whatsappTemplates={whatsappTemplates}
+              showToast={showToast}
+            />
+          )}
 
-              <div>
-                <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Image URL / File Path</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="/images/doors/IMG_6930.PNG or URL"
-                  value={galleryForm.imageUrl}
-                  onChange={(e) => setGalleryForm({ ...galleryForm, imageUrl: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                />
-              </div>
+          {currentTab === 'customers' && (
+            <AdminCustomersTab
+              customers={customers}
+              onRefresh={refreshAll}
+              onInspectOrder={(id) => setInspectOrderId(id)}
+              showToast={showToast}
+            />
+          )}
 
-              <div>
-                <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Project Description</label>
-                <textarea
-                  rows="2"
-                  placeholder="100% Genuine Sri Lankan Teak with copper-tint varnish..."
-                  value={galleryForm.description}
-                  onChange={(e) => setGalleryForm({ ...galleryForm, description: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                ></textarea>
-              </div>
+          {currentTab === 'inquiries' && (
+            <AdminInquiriesTab
+              inquiries={inquiries}
+              onRefresh={refreshAll}
+              onInspectOrder={(id) => setInspectOrderId(id)}
+              showToast={showToast}
+            />
+          )}
 
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E8DEC8]">
-                <button
-                  type="button"
-                  onClick={() => setIsGalleryModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="bg-[#2B190E] hover:bg-[#3D2415] text-white px-5 py-2 rounded-xl text-xs font-bold shadow-sm"
-                >
-                  Save Photo
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+          {currentTab === 'products' && (
+            <AdminCatalogTab
+              products={products}
+              categories={categories}
+              onRefresh={refreshAll}
+              openAddProductSignal={addProductSignal}
+              onClearAddSignal={() => setAddProductSignal(false)}
+              showToast={showToast}
+            />
+          )}
 
+          {currentTab === 'gallery' && (
+            <AdminGalleryTab
+              gallery={gallery}
+              onRefresh={refreshAll}
+              openAddGallerySignal={addGallerySignal}
+              onClearAddSignal={() => setAddGallerySignal(false)}
+              showToast={showToast}
+            />
+          )}
+
+          {currentTab === 'feedback' && (
+            <AdminFeedbackTab
+              feedbackList={feedbackList}
+              onRefresh={refreshAll}
+              showToast={showToast}
+            />
+          )}
+
+          {currentTab === 'settings' && (
+            <AdminSettingsTab
+              settings={settings}
+              onSaved={refreshAll}
+              showToast={showToast}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Order Detail & Manual Order Form Modals */}
+      <OrderDetailModal
+        orderId={inspectOrderId}
+        onClose={() => setInspectOrderId(null)}
+        onOrderUpdated={() => {
+          loadOrders(orderFilters).catch(() => {});
+          refreshAll();
+        }}
+        onEditOrder={(ord) => {
+          setInspectOrderId(null);
+          setEditingOrder(ord);
+          setOrderFormOpen(true);
+        }}
+        onDuplicateOrder={handleDuplicateOrder}
+        onArchiveToggle={handleArchiveToggle}
+        workshopSettings={settings}
+        whatsappTemplates={whatsappTemplates}
+        carpenters={carpenters}
+        showToast={showToast}
+      />
+
+      <OrderFormModal
+        open={orderFormOpen}
+        onClose={() => {
+          setOrderFormOpen(false);
+          setEditingOrder(null);
+        }}
+        editingOrder={editingOrder}
+        carpenters={carpenters}
+        onSaved={refreshAll}
+        showToast={showToast}
+      />
     </div>
   );
 }
