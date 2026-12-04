@@ -39,10 +39,11 @@ export default function App() {
   };
 
   const isCustomerPage = ['home', 'about', 'catalog', 'services', 'gallery', 'feedback', 'contact', 'custom-order'].includes(activeTab);
+  const isAdminDashboard = activeTab === 'admin-dashboard';
 
   return (
     <LanguageProvider>
-      <div className="min-h-screen flex flex-col bg-[#FBF8F3] text-[#2B190E] w-full">
+      <div className={`${isAdminDashboard ? 'h-screen overflow-hidden' : 'min-h-screen'} flex flex-col bg-[#FBF8F3] text-[#2B190E] w-full`}>
         
         {/* Header Navigation */}
         <Navbar
@@ -54,7 +55,7 @@ export default function App() {
         />
 
         {/* Main View Area */}
-        <main className="flex-1 w-full">
+        <main className={`flex-1 w-full ${isAdminDashboard ? 'min-h-0 overflow-hidden' : ''}`}>
           {activeTab === 'home' && (
             <HomePage
               setActiveTab={setActiveTab}

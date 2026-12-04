@@ -362,7 +362,7 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
   });
 
   return (
-    <div className="bg-[#FAF4EB] min-h-screen text-[#2B190E] flex flex-col md:flex-row relative font-sans">
+    <div className="bg-[#FAF4EB] h-full text-[#2B190E] flex flex-col md:flex-row relative font-sans overflow-hidden">
 
       {/* Toast Notification */}
       {toastMessage && (
@@ -373,19 +373,19 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
       )}
 
       {/* ========================================================
-          LEFT DARK SIDEBAR NAVIGATION
+          LEFT DARK SIDEBAR NAVIGATION (Fixed, Non-Scrolling)
          ======================================================== */}
       <aside className={`
-        fixed md:sticky top-0 left-0 z-40 h-screen w-72 bg-[#180E07] text-amber-100/90 border-r border-[#3D2415] 
-        flex flex-col justify-between p-4 shrink-0 transition-transform duration-300
+        fixed md:static top-14 sm:top-16 md:top-0 bottom-0 left-0 z-40 md:h-full w-72 bg-[#180E07] text-amber-100/90 border-r border-[#3D2415] 
+        flex flex-col justify-between p-3.5 shrink-0 overflow-hidden transition-transform duration-300
         ${isMobileNavOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
       `}>
-        <div className="space-y-5">
+        <div className="space-y-3 min-h-0 flex flex-col">
 
           {/* Header Brand */}
-          <div className="px-2 pt-2 flex items-center justify-between border-b border-[#3D2415] pb-4">
+          <div className="px-2 pt-1 flex items-center justify-between border-b border-[#3D2415] pb-3 shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#8B5E3C] to-[#5C3A21] text-white flex items-center justify-center font-black text-base shadow-lg border border-amber-500/30">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#8B5E3C] to-[#5C3A21] text-white flex items-center justify-center font-black text-sm shadow-lg border border-amber-500/30">
                 වම
               </div>
               <div>
@@ -405,7 +405,7 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
           {/* Return to Public Website shortcut */}
           <button
             onClick={() => setActiveTab('home')}
-            className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#2B190E] hover:bg-[#3D2415] text-amber-300 text-xs font-bold border border-amber-500/30 transition-all shadow-sm group"
+            className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#2B190E] hover:bg-[#3D2415] text-amber-300 text-xs font-bold border border-amber-500/30 transition-all shadow-sm group shrink-0 cursor-pointer"
           >
             <span className="flex items-center gap-2">
               <Globe className="w-4 h-4 text-amber-400 group-hover:rotate-12 transition-transform" />
@@ -415,7 +415,7 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
           </button>
 
           {/* Navigation Links */}
-          <nav className="space-y-1.5 text-xs font-semibold overflow-y-auto max-h-[calc(100vh-270px)] pr-1">
+          <nav className="space-y-1 text-xs font-semibold overflow-hidden">
             {navItems.map(item => {
               const IconComp = item.icon;
               const isSel = currentTab === item.id;
@@ -426,7 +426,7 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
                     setCurrentTab(item.id);
                     setIsMobileNavOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl transition-all ${isSel
+                  className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl transition-all cursor-pointer ${isSel
                       ? 'bg-[#3D2415] text-white font-bold border border-amber-500/40 shadow-inner'
                       : 'text-amber-200/70 hover:text-white hover:bg-white/5'
                     }`}
@@ -448,7 +448,7 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
         </div>
 
         {/* Footer Area: Admin Info & Logout */}
-        <div className="pt-4 border-t border-[#3D2415] space-y-2">
+        <div className="pt-3 border-t border-[#3D2415] space-y-2 shrink-0">
           <div className="flex items-center gap-3 px-2 py-1.5 bg-[#20120A] rounded-xl border border-[#3D2415]">
             <div className="w-8 h-8 rounded-lg bg-[#8B5E3C] text-white font-bold text-xs flex items-center justify-center shrink-0">
               AD
@@ -461,7 +461,7 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
 
           <button
             onClick={onLogout}
-            className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-bold text-red-400 hover:text-red-300 hover:bg-red-950/40 rounded-xl transition-colors border border-red-900/30 cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-bold text-red-400 hover:text-red-300 hover:bg-red-950/40 rounded-xl transition-colors border border-red-900/30 cursor-pointer"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out (පද්ධතියෙන් ඉවත් වන්න)</span>
@@ -480,7 +480,7 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
       {/* ========================================================
           RIGHT MAIN CONTENT AREA
          ======================================================== */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6 overflow-y-auto">
+      <main className="flex-1 min-w-0 h-full p-4 sm:p-6 lg:p-8 space-y-6 overflow-y-auto">
 
         {/* Top Header Row */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E8DEC8] pb-4">
