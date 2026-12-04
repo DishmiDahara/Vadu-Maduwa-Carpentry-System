@@ -38,6 +38,7 @@ public class ProductController {
 
     @PostMapping
     public Product createProduct(@RequestBody Product product) {
+        product.setBasePrice(null);
         return productRepository.save(product);
     }
 
@@ -46,7 +47,6 @@ public class ProductController {
         return productRepository.findById(id).map(product -> {
             product.setProductName(productDetails.getProductName());
             product.setDescription(productDetails.getDescription());
-            product.setBasePrice(productDetails.getBasePrice());
             product.setImageUrl(productDetails.getImageUrl());
             product.setAvailable(productDetails.getAvailable());
             if (productDetails.getCategory() != null) {

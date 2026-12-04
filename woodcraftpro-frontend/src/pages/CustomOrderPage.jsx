@@ -121,25 +121,25 @@ export default function CustomOrderPage({ setActiveTab }) {
     'Polonnaruwa', 'Puttalam', 'Ratnapura', 'Trincomalee', 'Vavuniya'
   ];
 
-  // All 10 Major Carpentry Product Categories with Dedicated 3D Models
+  // All 10 Major Carpentry Product Categories
   const carpentryOptions = [
-    { id: 'door', name: 'Wooden Doors (Main & Room Doors)', basePrice: 45000, img: '/images/doors/IMG_6930.PNG' },
-    { id: 'pantry', name: 'Pantry Cupboards (Modular Units)', basePrice: 95000, img: '/images/cupboards/IMG_7175.PNG' },
-    { id: 'kitchen_cabinet', name: 'Kitchen Cabinets (Island & Base)', basePrice: 88000, img: '/images/cupboards/IMG_7176.PNG' },
-    { id: 'window', name: 'Windows (Wooden Frame & Sash)', basePrice: 34000, img: '/images/doors/IMG_6934.PNG' },
-    { id: 'staircase', name: 'Staircases (Steps & Handrails)', basePrice: 120000, img: '/images/stairs/IMG_7160.PNG' },
-    { id: 'wardrobe', name: 'Wardrobes (3-Door Almariya)', basePrice: 85000, img: '/images/cupboards/IMG_7177.PNG' },
-    { id: 'bedroom_cupboard', name: 'Bedroom Cupboards (2-Door Chest)', basePrice: 68000, img: '/images/cupboards/IMG_7178.PNG' },
-    { id: 'table', name: 'Tables (Dining & Executive Tables)', basePrice: 55000, img: '/images/cupboards/IMG_7175.PNG' },
-    { id: 'chair', name: 'Chairs (Carved Solid Wood Chairs)', basePrice: 18500, img: '/images/doors/IMG_6931.PNG' },
-    { id: 'custom_furniture', name: 'Custom Wooden Furniture', basePrice: 60000, img: '/images/stairs/IMG_7163.PNG' }
+    { id: 'door', name: 'Wooden Doors (Main & Room Doors)', img: '/images/doors/IMG_6930.PNG' },
+    { id: 'pantry', name: 'Pantry Cupboards (Modular Units)', img: '/images/cupboards/IMG_7175.PNG' },
+    { id: 'kitchen_cabinet', name: 'Kitchen Cabinets (Island & Base)', img: '/images/cupboards/IMG_7176.PNG' },
+    { id: 'window', name: 'Windows (Wooden Frame & Sash)', img: '/images/doors/IMG_6934.PNG' },
+    { id: 'staircase', name: 'Staircases (Steps & Handrails)', img: '/images/stairs/IMG_7160.PNG' },
+    { id: 'wardrobe', name: 'Wardrobes (3-Door Almariya)', img: '/images/cupboards/IMG_7177.PNG' },
+    { id: 'bedroom_cupboard', name: 'Bedroom Cupboards (2-Door Chest)', img: '/images/cupboards/IMG_7178.PNG' },
+    { id: 'table', name: 'Tables (Dining & Executive Tables)', img: '/images/cupboards/IMG_7175.PNG' },
+    { id: 'chair', name: 'Chairs (Carved Solid Wood Chairs)', img: '/images/doors/IMG_6931.PNG' },
+    { id: 'custom_furniture', name: 'Custom Wooden Furniture', img: '/images/stairs/IMG_7163.PNG' }
   ];
 
   const woodOptions = [
-    { id: 'teak', name: 'Teak Wood (තේක්ක)', multiplier: 1.4, desc: 'Water Resistant & Premium Seasoned Hardwood' },
-    { id: 'mahogany', name: 'Mahogany (මහෝගනි)', multiplier: 1.15, desc: 'Rich Red Finish & Termite Proof' },
-    { id: 'jackwood', name: 'Jackwood (කොස්)', multiplier: 1.1, desc: 'Traditional Yellow Wood' },
-    { id: 'satinwood', name: 'Satinwood (බුරුත)', multiplier: 1.35, desc: 'Ultra Dense Heavy Hardwood' }
+    { id: 'teak', name: 'Teak Wood (තේක්ක)', desc: 'Water Resistant & Premium Seasoned Hardwood' },
+    { id: 'mahogany', name: 'Mahogany (මහෝගනි)', desc: 'Rich Red Finish & Termite Proof' },
+    { id: 'jackwood', name: 'Jackwood (කොස්)', desc: 'Traditional Yellow Wood' },
+    { id: 'satinwood', name: 'Satinwood (බුරුත)', desc: 'Ultra Dense Heavy Hardwood' }
   ];
 
   const finishOptions = [
@@ -150,13 +150,10 @@ export default function CustomOrderPage({ setActiveTab }) {
     { id: 'walnut', name: 'Dark Walnut Stain', desc: 'Rich dark espresso wood stain' }
   ];
 
-  // Dynamic Price Calculation
+  // Selected customization options
   const currentWork = carpentryOptions.find(f => f.id === selectedWork) || carpentryOptions[0];
   const currentWood = woodOptions.find(w => w.id === woodType) || woodOptions[0];
   const currentFinish = finishOptions.find(fo => fo.id === finish) || finishOptions[0];
-
-  const volumeFactor = (length * width * height) / (210 * 105 * 4);
-  const estimatedPrice = Math.round(currentWork.basePrice * currentWood.multiplier * (0.85 + 0.15 * volumeFactor));
 
   // Dynamic authentic workshop images mapped per category
   const previewImagesMap = {
@@ -422,7 +419,6 @@ export default function CustomOrderPage({ setActiveTab }) {
         length,
         width,
         height,
-        estimatedPrice,
         status: 'Pending Review'
       });
     } catch (err) {

@@ -45,22 +45,22 @@ const defaultCategories = [
 
 const defaultProducts = [
   // 1. Wooden Doors (categoryId: 1)
-  { id: 1, categoryId: 1, productName: 'Carved Solid Teak Main Entrance Door', description: '100% genuine Sri Lankan Teak wood with traditional lotus carving & heavy frame', basePrice: 125000, imageUrl: '/images/doors/IMG_6930.PNG', available: true },
-  { id: 2, categoryId: 1, productName: 'Seasoned Mahogany Bedroom Door', description: 'Smooth fluted panel room door with natural polyurethane polish', basePrice: 32000, imageUrl: '/images/doors/IMG_7104.PNG', available: true },
-  { id: 3, categoryId: 1, productName: 'Solid Heavy Timber Double Door Suite', description: 'Double sash entrance door with architectural detailing and brass lock fittings', basePrice: 68000, imageUrl: '/images/doors/IMG_6936.PNG', available: true },
-  { id: 4, categoryId: 1, productName: 'Modern Vertical Slat Villa Entrance Door', description: 'Contemporary minimalist teak door with durable weather seal', basePrice: 42000, imageUrl: '/images/doors/IMG_6942.PNG', available: true },
+  { id: 1, categoryId: 1, productName: 'Carved Solid Teak Main Entrance Door', description: '100% genuine Sri Lankan Teak wood with traditional lotus carving & heavy frame', imageUrl: '/images/doors/IMG_6930.PNG', available: true },
+  { id: 2, categoryId: 1, productName: 'Seasoned Mahogany Bedroom Door', description: 'Smooth fluted panel room door with natural polyurethane polish', imageUrl: '/images/doors/IMG_7104.PNG', available: true },
+  { id: 3, categoryId: 1, productName: 'Solid Heavy Timber Double Door Suite', description: 'Double sash entrance door with architectural detailing and brass lock fittings', imageUrl: '/images/doors/IMG_6936.PNG', available: true },
+  { id: 4, categoryId: 1, productName: 'Modern Vertical Slat Villa Entrance Door', description: 'Contemporary minimalist teak door with durable weather seal', imageUrl: '/images/doors/IMG_6942.PNG', available: true },
 
   // 2. Pantry Cupboards (categoryId: 2)
-  { id: 5, categoryId: 2, productName: 'Modular Kitchen Pantry Cabinet Set', description: 'Custom fitted counters with soft-close drawers & granite top support', basePrice: 350000, imageUrl: '/images/cupboards/IMG_7175.PNG', available: true },
-  { id: 6, categoryId: 2, productName: 'Luxury Teak Modular Pantry Suite', description: 'Complete custom-fitted L-shape kitchen pantry units with quartz tops', basePrice: 420000, imageUrl: '/images/cupboards/IMG_7176.PNG', available: true },
-  { id: 7, categoryId: 2, productName: 'Wall-Mounted Glass-Door Kitchen Cabinet', description: 'Overhead wall-mounted solid wood cabinet with tempered glass inserts', basePrice: 75000, imageUrl: '/images/cupboards/IMG_7180.PNG', available: true },
-  { id: 8, categoryId: 2, productName: 'Bespoke Central Cooking Island Countertop', description: 'Freestanding solid wood kitchen island with integrated breakfast bar', basePrice: 175000, imageUrl: '/images/cupboards/IMG_7182.PNG', available: true },
+  { id: 5, categoryId: 2, productName: 'Modular Kitchen Pantry Cabinet Set', description: 'Custom fitted counters with soft-close drawers & granite top support', imageUrl: '/images/cupboards/IMG_7175.PNG', available: true },
+  { id: 6, categoryId: 2, productName: 'Luxury Teak Modular Pantry Suite', description: 'Complete custom-fitted L-shape kitchen pantry units with quartz tops', imageUrl: '/images/cupboards/IMG_7176.PNG', available: true },
+  { id: 7, categoryId: 2, productName: 'Wall-Mounted Glass-Door Kitchen Cabinet', description: 'Overhead wall-mounted solid wood cabinet with tempered glass inserts', imageUrl: '/images/cupboards/IMG_7180.PNG', available: true },
+  { id: 8, categoryId: 2, productName: 'Bespoke Central Cooking Island Countertop', description: 'Freestanding solid wood kitchen island with integrated breakfast bar', imageUrl: '/images/cupboards/IMG_7182.PNG', available: true },
 
   // 3. Staircases & Railings (categoryId: 3)
-  { id: 9, categoryId: 3, productName: 'Crafted Hardwood Interior Staircase & Railing', description: 'Precision engineered solid wood steps with turned balusters & polished handrail', basePrice: 120000, imageUrl: '/images/stairs/IMG_7203.PNG', available: true },
-  { id: 10, categoryId: 3, productName: 'Solid Teak Floating Tread Staircase', description: 'Modern open-riser cantilever floating steps with natural wood grain', basePrice: 145000, imageUrl: '/images/stairs/IMG_7160.PNG', available: true },
-  { id: 11, categoryId: 3, productName: 'Grand Curved Mahogany Staircase Suite', description: 'Architectural curved staircase with continuous smooth handrail system', basePrice: 195000, imageUrl: '/images/stairs/IMG_7161.PNG', available: true },
-  { id: 12, categoryId: 3, productName: 'Classic Turned Baluster Timber Railing', description: 'Handcrafted hardwood balustrade and durable heavy newel post set', basePrice: 65000, imageUrl: '/images/stairs/IMG_7162.PNG', available: true }
+  { id: 9, categoryId: 3, productName: 'Crafted Hardwood Interior Staircase & Railing', description: 'Precision engineered solid wood steps with turned balusters & polished handrail', imageUrl: '/images/stairs/IMG_7203.PNG', available: true },
+  { id: 10, categoryId: 3, productName: 'Solid Teak Floating Tread Staircase', description: 'Modern open-riser cantilever floating steps with natural wood grain', imageUrl: '/images/stairs/IMG_7160.PNG', available: true },
+  { id: 11, categoryId: 3, productName: 'Grand Curved Mahogany Staircase Suite', description: 'Architectural curved staircase with continuous smooth handrail system', imageUrl: '/images/stairs/IMG_7161.PNG', available: true },
+  { id: 12, categoryId: 3, productName: 'Classic Turned Baluster Timber Railing', description: 'Handcrafted hardwood balustrade and durable heavy newel post set', imageUrl: '/images/stairs/IMG_7162.PNG', available: true }
 ];
 
 const defaultCustomOrders = [
@@ -78,7 +78,6 @@ const defaultCustomOrders = [
     woodType: 'Teak Wood (තේක්ක)',
     finish: 'Natural PU Polish',
     dimensions: '210 x 105 x 4.5 cm',
-    estimatedPrice: 72000,
     status: 'In Progress',
     createdAt: '2026-06-01 10:30',
     orderDescription: 'Carve lotus petal border with traditional Kalutara brass handles.'
@@ -97,7 +96,6 @@ const defaultCustomOrders = [
     woodType: 'Teak Wood (තේක්ක)',
     finish: 'Matte Polyurethane Finish',
     dimensions: '240 x 320 x 60 cm',
-    estimatedPrice: 385000,
     status: 'Pending Review',
     createdAt: '2026-06-02 14:15',
     orderDescription: 'L-shape layout with granite counter top support and soft close hinges.'
@@ -116,7 +114,6 @@ const defaultCustomOrders = [
     woodType: 'Mahogany (මහෝගනි)',
     finish: 'High Gloss Finish',
     dimensions: '16 Steps + 18ft Handrail',
-    estimatedPrice: 195000,
     status: 'Completed',
     createdAt: '2026-05-31 09:00',
     orderDescription: 'Turned balusters and bullnose starting step.'
@@ -138,11 +135,6 @@ const defaultGallery = [
   { id: 6, title: 'Crafted Hardwood Interior Staircase & Railing', description: 'Completed hardwood staircase and handrail in Kalutara North.', category: 'Staircases', imageUrl: '/images/stairs/IMG_7203.PNG', completedDate: '2026-06-25' }
 ];
 
-const defaultQuotations = [
-  { id: 1, quotationNumber: 'WCP-QT-2026-001', customerName: 'Kamal Perera', customerPhone: '0771234567', customerEmail: 'kamal@gmail.com', customerAddress: 'No. 45, Galle Road, Colombo 03', materialCost: 180000, labourCost: 60000, additionalCharges: 10000, totalAmount: 250000, status: 'ACCEPTED', validUntil: '2026-08-30' },
-  { id: 2, quotationNumber: 'WCP-QT-2026-002', customerName: 'Nimali Silva', customerPhone: '0719876543', customerEmail: 'nimali.s@hotmail.com', customerAddress: 'No. 12, Kandy Road, Kiribathgoda', materialCost: 220000, labourCost: 80000, additionalCharges: 15000, totalAmount: 315000, status: 'SENT', validUntil: '2026-08-15' }
-];
-
 const defaultSettings = {
   workshopName: 'වඩු මඩුව (Wadu Maduwa Carpentry Workshop)',
   tagline: 'Master Carpentry & Architectural Woodwork Since 1996',
@@ -151,8 +143,7 @@ const defaultSettings = {
   whatsappNumber: '94779743901',
   email: 'info@wadumaduwa.lk',
   address: 'No. 45, Temple Road, Kalutara North, Sri Lanka',
-  operatingHours: 'Monday - Saturday: 8:00 AM - 6:00 PM (Sunday Closed)',
-  currency: 'LKR'
+  operatingHours: 'Monday - Saturday: 8:00 AM - 6:00 PM (Sunday Closed)'
 };
 
 // Generic API Service wrapper with full local persistence
@@ -236,19 +227,20 @@ export const api = {
     }
   },
 
-  // CUSTOM ORDERS (Core 3D Carpentry Orders Workflow)
+  // CUSTOM ORDERS (Core Carpentry Orders Workflow)
   getCustomOrders: async () => {
     return getStored('woodcraft_custom_orders', defaultCustomOrders);
   },
 
   createCustomOrder: async (orderData) => {
     const current = getStored('woodcraft_custom_orders', defaultCustomOrders);
+    const { estimatedPrice, basePrice, price, totalAmount, ...cleanOrderData } = orderData || {};
     const newOrder = {
       id: Date.now(),
-      orderNumber: orderData.orderNumber || ('WM-ORD-' + Math.floor(1000 + Math.random() * 9000)),
+      orderNumber: cleanOrderData.orderNumber || ('WM-ORD-' + Math.floor(1000 + Math.random() * 9000)),
       status: 'Pending Review',
       createdAt: new Date().toLocaleString(),
-      ...orderData
+      ...cleanOrderData
     };
     const updated = [newOrder, ...current];
     setStored('woodcraft_custom_orders', updated);
@@ -359,56 +351,6 @@ export const api = {
     }
   },
 
-  // Quotations
-  getQuotations: async () => {
-    try {
-      const res = await apiClient.get('/quotations');
-      return res.data;
-    } catch {
-      return getStored('woodcraft_quotations', defaultQuotations);
-    }
-  },
-
-  createQuotation: async (quotation) => {
-    try {
-      const res = await apiClient.post('/quotations', quotation);
-      return res.data;
-    } catch {
-      const current = getStored('woodcraft_quotations', defaultQuotations);
-      const newQ = {
-        ...quotation,
-        id: Date.now(),
-        quotationNumber: 'WCP-QT-' + Math.floor(1000 + Math.random() * 9000),
-        status: quotation.status || 'DRAFT'
-      };
-      const updated = [newQ, ...current];
-      setStored('woodcraft_quotations', updated);
-      return newQ;
-    }
-  },
-
-  updateQuotationStatus: async (id, status) => {
-    try {
-      const res = await apiClient.patch(`/quotations/${id}/status`, { status });
-      return res.data;
-    } catch {
-      const current = getStored('woodcraft_quotations', defaultQuotations);
-      const updated = current.map(q => q.id === id ? { ...q, status } : q);
-      setStored('woodcraft_quotations', updated);
-      return updated.find(q => q.id === id);
-    }
-  },
-
-  deleteQuotation: async (id) => {
-    try {
-      await apiClient.delete(`/quotations/${id}`);
-    } catch {
-      const current = getStored('woodcraft_quotations', defaultQuotations);
-      const updated = current.filter(q => q.id !== id);
-      setStored('woodcraft_quotations', updated);
-    }
-  },
-
   // Settings
   getSettings: async () => {
     return getStored('woodcraft_settings', defaultSettings);
@@ -425,7 +367,6 @@ export const api = {
     setStored('woodcraft_products', defaultProducts);
     setStored('woodcraft_inquiries', defaultInquiries);
     setStored('woodcraft_gallery', defaultGallery);
-    setStored('woodcraft_quotations', defaultQuotations);
     setStored('woodcraft_settings', defaultSettings);
   },
 
@@ -434,9 +375,8 @@ export const api = {
     const orders = getStored('woodcraft_custom_orders', defaultCustomOrders);
     const inquiries = getStored('woodcraft_inquiries', defaultInquiries);
     const products = getStored('woodcraft_products', defaultProducts);
-    const quotations = getStored('woodcraft_quotations', defaultQuotations);
+    const gallery = getStored('woodcraft_gallery', defaultGallery);
 
-    const totalOrderVolume = orders.reduce((sum, o) => sum + (Number(o.estimatedPrice) || 0), 0);
     const pendingOrders = orders.filter(o => o.status === 'Pending Review').length;
     const completedOrders = orders.filter(o => o.status === 'Completed').length;
     const newInquiries = inquiries.filter(i => i.status === 'NEW').length;
@@ -448,8 +388,7 @@ export const api = {
       totalInquiries: inquiries.length,
       newInquiries,
       totalProducts: products.length,
-      totalQuotations: quotations.length,
-      totalRevenue: totalOrderVolume
+      totalGallery: gallery.length
     };
   }
 };

@@ -46,14 +46,12 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
     totalInquiries: 0,
     newInquiries: 0,
     totalProducts: 0,
-    totalQuotations: 0,
-    totalRevenue: 0
+    totalGallery: 0
   });
   const [customOrders, setCustomOrders] = useState([]);
   const [products, setProducts] = useState([]);
   const [inquiries, setInquiries] = useState([]);
   const [gallery, setGallery] = useState([]);
-  const [quotations, setQuotations] = useState([]);
   const [workshopSettings, setWorkshopSettings] = useState({
     workshopName: 'වඩු මඩුව | Wadu Maduwa Carpentry Workshop',
     phone: '077 974 3901',
@@ -75,13 +73,11 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [isGalleryModalOpen, setIsGalleryModalOpen] = useState(false);
-  const [isQuotationModalOpen, setIsQuotationModalOpen] = useState(false);
 
   // Form states
   const [productForm, setProductForm] = useState({
     productName: '',
     categoryId: 1,
-    basePrice: '',
     description: '',
     imageUrl: '',
     available: true
@@ -94,27 +90,14 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
     description: ''
   });
 
-  const [quotationForm, setQuotationForm] = useState({
-    customerName: '',
-    customerPhone: '',
-    projectTitle: '',
-    timberType: 'Teak Wood (තේක්ක)',
-    materialCost: '',
-    labourCost: '',
-    transportCost: '',
-    status: 'DRAFT',
-    notes: ''
-  });
-
   // Load all data
   const refreshData = async () => {
     try {
-      const [ord, prod, inq, gal, quot, sett, st] = await Promise.all([
+      const [ord, prod, inq, gal, sett, st] = await Promise.all([
         api.getCustomOrders(),
         api.getProducts(),
         api.getInquiries(),
         api.getGallery(),
-        api.getQuotations(),
         api.getSettings(),
         api.getStats()
       ]);
@@ -122,7 +105,6 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
       setProducts(prod || []);
       setInquiries(inq || []);
       setGallery(gal || []);
-      setQuotations(quot || []);
       if (sett) setWorkshopSettings(sett);
       if (st) setStats(st);
     } catch (err) {
@@ -180,7 +162,6 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
     setProductForm({
       productName: '',
       categoryId: 1,
-      basePrice: '',
       description: '',
       imageUrl: '/images/cupboards/IMG_7175.PNG',
       available: true
@@ -193,7 +174,6 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
     setProductForm({
       productName: prod.productName,
       categoryId: prod.categoryId || 1,
-      basePrice: prod.basePrice,
       description: prod.description || '',
       imageUrl: prod.imageUrl || '',
       available: prod.available ?? true
@@ -203,14 +183,13 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
 
   const handleSaveProduct = async (e) => {
     e.preventDefault();
-    if (!productForm.productName || !productForm.basePrice) {
-      alert('Please provide product name and base price');
+    if (!productForm.productName) {
+      alert('Please provide a product name');
       return;
     }
     const payload = {
       productName: productForm.productName,
       categoryId: Number(productForm.categoryId),
-      basePrice: Number(productForm.basePrice),
       description: productForm.description,
       imageUrl: productForm.imageUrl || '/images/doors/IMG_6930.PNG',
       available: Boolean(productForm.available)
@@ -262,59 +241,6 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
     }
   };
 
-  // Quotation CRUD
-  const handleSaveQuotation = async (e) => {
-    e.preventDefault();
-    const mat = Number(quotationForm.materialCost) || 0;
-    const lab = Number(quotationForm.labourCost) || 0;
-    const trans = Number(quotationForm.transportCost) || 0;
-    const total = mat + lab + trans;
-
-    const payload = {
-      customerName: quotationForm.customerName,
-      customerPhone: quotationForm.customerPhone,
-      projectTitle: quotationForm.projectTitle,
-      timberType: quotationForm.timberType,
-      materialCost: mat,
-      labourCost: lab,
-      transportCost: trans,
-      totalAmount: total,
-      status: quotationForm.status,
-      notes: quotationForm.notes,
-      date: new Date().toISOString().split('T')[0]
-    };
-
-    await api.createQuotation(payload);
-    showToast('Quotation created successfully');
-    setIsQuotationModalOpen(false);
-    setQuotationForm({
-      customerName: '',
-      customerPhone: '',
-      projectTitle: '',
-      timberType: 'Teak Wood (තේක්ක)',
-      materialCost: '',
-      labourCost: '',
-      transportCost: '',
-      status: 'DRAFT',
-      notes: ''
-    });
-    refreshData();
-  };
-
-  const handleUpdateQuotationStatus = async (id, status) => {
-    await api.updateQuotationStatus(id, status);
-    showToast(`Quotation status updated to ${status}`);
-    refreshData();
-  };
-
-  const handleDeleteQuotation = async (id) => {
-    if (window.confirm('Delete this quotation?')) {
-      await api.deleteQuotation(id);
-      showToast('Quotation removed');
-      refreshData();
-    }
-  };
-
   // Settings Save
   const handleSaveSettings = async (e) => {
     e.preventDefault();
@@ -333,11 +259,10 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
   // Nav items
   const navItems = [
     { id: 'dashboard', label: 'Dashboard Overview', icon: LayoutDashboard },
-    { id: 'custom-orders', label: 'Custom 3D Orders', badge: customOrders.length, icon: ShoppingBag },
+    { id: 'custom-orders', label: 'Custom Orders', badge: customOrders.length, icon: ShoppingBag },
     { id: 'inquiries', label: 'Customer Inquiries', badge: inquiries.filter(i => i.status === 'NEW').length, icon: MessageSquare },
     { id: 'products', label: 'Catalog Products', badge: products.length, icon: Package },
     { id: 'gallery', label: 'Showcase Gallery', badge: gallery.length, icon: ImageIcon },
-    { id: 'quotations', label: 'Quotations & Bills', badge: quotations.length, icon: FileText },
     { id: 'settings', label: 'Workshop Settings', icon: Settings },
   ];
 
@@ -501,12 +426,11 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
                 </span>
               </div>
               <p className="text-xs text-[#7A6252] mt-0.5">
-                {currentTab === 'dashboard' && 'Workshop performance KPIs & quick management tools'}
-                {currentTab === 'custom-orders' && 'Review customer 3D custom furniture orders and manage production lifecycle'}
-                {currentTab === 'inquiries' && 'Customer contact inquiries, quote requests and WhatsApp follow-ups'}
-                {currentTab === 'products' && 'Manage workshop product catalog, categories and pricing'}
+                {currentTab === 'dashboard' && 'Workshop performance overview & quick management tools'}
+                {currentTab === 'custom-orders' && 'Review custom carpentry orders, dimensions, uploaded photos and production status'}
+                {currentTab === 'inquiries' && 'Customer contact inquiries, custom requests and WhatsApp follow-ups'}
+                {currentTab === 'products' && 'Manage workshop product catalog, categories and availability'}
                 {currentTab === 'gallery' && 'Showcase completed carpentry projects with full photos'}
-                {currentTab === 'quotations' && 'Draft and track client quotation estimates with cost breakdowns'}
                 {currentTab === 'settings' && 'Update workshop contact info, working hours and system configurations'}
               </p>
             </div>
@@ -547,7 +471,7 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white border border-[#E8DEC8] rounded-2xl p-4 space-y-2 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#7A6252]">Custom 3D Orders</span>
+                  <span className="text-xs font-bold text-[#7A6252]">Custom Orders</span>
                   <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center">
                     <ShoppingBag className="w-4 h-4 text-amber-600" />
                   </div>
@@ -586,16 +510,16 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
 
               <div className="bg-white border border-[#E8DEC8] rounded-2xl p-4 space-y-2 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[#7A6252]">Total Est. Value</span>
+                  <span className="text-xs font-bold text-[#7A6252]">Showcase Gallery</span>
                   <div className="w-8 h-8 rounded-lg bg-purple-50 flex items-center justify-center">
-                    <TrendingUp className="w-4 h-4 text-purple-600" />
+                    <ImageIcon className="w-4 h-4 text-purple-600" />
                   </div>
                 </div>
-                <div className="text-xl sm:text-2xl font-black text-[#2B190E] font-heading">
-                  Rs. {stats.totalRevenue ? stats.totalRevenue.toLocaleString() : '0'}
+                <div className="text-2xl font-black text-[#2B190E] font-heading">
+                  {gallery.length}
                 </div>
                 <div className="text-[11px] text-purple-700 font-medium">
-                  Combined custom orders volume
+                  Completed works displayed in portfolio
                 </div>
               </div>
             </div>
@@ -607,7 +531,7 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
               <div className="lg:col-span-8 bg-white border border-[#E8DEC8] rounded-2xl p-5 shadow-sm space-y-4">
                 <div className="flex items-center justify-between border-b border-[#E8DEC8] pb-3">
                   <div>
-                    <h3 className="font-bold text-sm text-[#2B190E]">Recent Custom Orders (3D & Uploaded)</h3>
+                    <h3 className="font-bold text-sm text-[#2B190E]">Recent Custom Orders</h3>
                     <p className="text-[11px] text-[#7A6252]">Latest carpentry work orders submitted by clients</p>
                   </div>
                   <button
@@ -699,14 +623,6 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
                     >
                       <ImageIcon className="w-4 h-4 text-[#8B5E3C]" />
                       <span>Add Project to Showcase</span>
-                    </button>
-
-                    <button
-                      onClick={() => setIsQuotationModalOpen(true)}
-                      className="w-full bg-white hover:bg-amber-50 text-[#2B190E] border border-[#E8DEC8] py-2.5 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <FileText className="w-4 h-4 text-[#8B5E3C]" />
-                      <span>Create Quotation / Estimate</span>
                     </button>
 
                     <button
@@ -808,7 +724,7 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
               <div className="p-4 border-b border-[#E8DEC8] flex items-center justify-between">
                 <div>
                   <h3 className="font-bold text-sm text-[#2B190E]">Carpentry Custom Orders ({filteredOrders.length})</h3>
-                  <p className="text-[11px] text-[#7A6252]">Click "View Full Spec & 3D" to inspect uploaded designs, timber specs and contact customer</p>
+                  <p className="text-[11px] text-[#7A6252]">Click inspect to view uploaded reference photos, customization details, dimensions and contact customer</p>
                 </div>
               </div>
 
@@ -820,7 +736,7 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
                       <th className="p-3.5">Customer & District</th>
                       <th className="p-3.5">Design Preview</th>
                       <th className="p-3.5">Wood & Polish</th>
-                      <th className="p-3.5">Price (LKR)</th>
+                      <th className="p-3.5">Dimensions</th>
                       <th className="p-3.5">Status</th>
                       <th className="p-3.5 text-right">Actions</th>
                     </tr>
@@ -853,13 +769,13 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
                               />
                             ) : (
                               <div className="w-12 h-12 rounded-lg bg-amber-100 text-[#8B5E3C] flex items-center justify-center font-bold text-xs shrink-0">
-                                3D
+                                IMG
                               </div>
                             )}
                             <div className="max-w-[150px]">
                               <p className="font-bold text-[#2B190E] truncate">{order.designTitle || order.furnitureType}</p>
                               <span className="text-[10px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                                {order.isUploadedDesign ? 'Customer Upload' : '3D Catalog'}
+                                {order.isUploadedDesign ? 'Customer Upload' : 'Custom Order'}
                               </span>
                             </div>
                           </div>
@@ -868,8 +784,8 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
                           <span className="font-semibold text-[#2B190E] block truncate max-w-[140px]">{order.woodType || 'Teak'}</span>
                           <span className="text-[10px] text-[#7A6252] truncate block max-w-[140px]">{order.finish || 'Standard'}</span>
                         </td>
-                        <td className="p-3.5 font-bold text-[#2B190E]">
-                          Rs. {order.estimatedPrice ? Number(order.estimatedPrice).toLocaleString() : 'Negotiable'}
+                        <td className="p-3.5 font-mono text-[11px] font-semibold text-[#2B190E]">
+                          {order.dimensions || 'Custom'}
                         </td>
                         <td className="p-3.5">
                           <select
@@ -1089,9 +1005,6 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
                     <div className="p-4 space-y-1.5">
                       <h4 className="font-bold text-sm text-[#2B190E] line-clamp-1">{p.productName}</h4>
                       <p className="text-[11px] text-[#7A6252] line-clamp-2 leading-relaxed">{p.description}</p>
-                      <p className="text-sm font-black text-[#8B5E3C] pt-1">
-                        Rs. {Number(p.basePrice).toLocaleString()}
-                      </p>
                     </div>
                   </div>
 
@@ -1179,108 +1092,14 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
         )}
 
         {/* ========================================================
-            TAB 6: QUOTATIONS & BILLS
-           ======================================================== */}
-        {currentTab === 'quotations' && (
-          <div className="space-y-5 animate-fade-in">
-            <div className="bg-white border border-[#E8DEC8] rounded-2xl p-4 shadow-sm flex items-center justify-between">
-              <div>
-                <h3 className="font-bold text-sm text-[#2B190E]">Quotations & Cost Estimates</h3>
-
-                <p className="text-[11px] text-[#7A6252]">Draft timber job estimations with material, labour and transport breakdown</p>
-              </div>
-
-              <button
-                onClick={() => setIsQuotationModalOpen(true)}
-                className="bg-[#2B190E] hover:bg-[#3D2415] text-white px-4 py-2 rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm cursor-pointer"
-              >
-                <Plus className="w-4 h-4 text-amber-400" />
-                <span>Create New Quotation</span>
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {quotations.map(q => (
-                <div key={q.id} className="bg-white border border-[#E8DEC8] rounded-2xl p-5 shadow-sm space-y-4">
-                  <div className="flex items-start justify-between border-b border-[#E8DEC8] pb-3">
-                    <div>
-                      <span className="font-mono text-xs font-bold text-[#8B5E3C]">{q.quotationNumber || `#QT-${q.id}`}</span>
-                      <h4 className="font-bold text-sm text-[#2B190E]">{q.customerName}</h4>
-                      <p className="text-[11px] text-[#7A6252]">{q.projectTitle}</p>
-                    </div>
-                    <select
-                      value={q.status}
-                      onChange={(e) => handleUpdateQuotationStatus(q.id, e.target.value)}
-                      className="text-[10px] font-bold bg-[#FAF4EB] border border-[#E8DEC8] rounded-lg px-2 py-1 text-[#2B190E] focus:outline-none"
-                    >
-                      <option value="DRAFT">DRAFT</option>
-                      <option value="SENT">SENT</option>
-                      <option value="APPROVED">APPROVED</option>
-                      <option value="REJECTED">REJECTED</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-1 text-xs">
-                    <div className="flex justify-between text-[#7A6252]">
-                      <span>Timber:</span>
-                      <span className="font-semibold text-[#2B190E]">{q.timberType || 'Teak'}</span>
-                    </div>
-                    <div className="flex justify-between text-[#7A6252]">
-                      <span>Material Cost:</span>
-                      <span>Rs. {Number(q.materialCost || 0).toLocaleString()}</span>
-                    </div>
-                    <div className="flex justify-between text-[#7A6252]">
-                      <span>Labour & Crafting:</span>
-                      <span>Rs. {Number(q.labourCost || 0).toLocaleString()}</span>
-                    </div>
-                    {q.transportCost > 0 && (
-                      <div className="flex justify-between text-[#7A6252]">
-                        <span>Transport & Delivery:</span>
-                        <span>Rs. {Number(q.transportCost).toLocaleString()}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between font-bold text-sm text-[#2B190E] pt-2 border-t border-[#E8DEC8]">
-                      <span>Total Estimate:</span>
-                      <span className="text-[#8B5E3C]">Rs. {Number(q.totalAmount || 0).toLocaleString()}</span>
-                    </div>
-                  </div>
-
-                  {q.notes && (
-                    <p className="text-[11px] text-[#7A6252] bg-[#FAF4EB] p-2 rounded-lg italic">
-                      Note: {q.notes}
-                    </p>
-                  )}
-
-                  <div className="pt-2 border-t border-[#E8DEC8] flex items-center justify-between">
-                    <span className="text-[10px] text-gray-500">{q.date || '2026'}</span>
-                    <button
-                      onClick={() => handleDeleteQuotation(q.id)}
-                      className="text-xs text-red-600 hover:text-red-800 font-bold flex items-center gap-1"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" /> Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-
-              {quotations.length === 0 && (
-                <div className="col-span-full bg-white border border-[#E8DEC8] rounded-2xl p-8 text-center text-xs text-[#7A6252]">
-                  No quotations created yet. Click "Create New Quotation" to draft one!
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ========================================================
-            TAB 7: WORKSHOP SETTINGS
+            TAB 6: WORKSHOP SETTINGS
            ======================================================== */}
         {currentTab === 'settings' && (
           <div className="space-y-6 animate-fade-in max-w-4xl">
             <div className="bg-white border border-[#E8DEC8] rounded-2xl p-6 shadow-sm space-y-6">
               <div className="border-b border-[#E8DEC8] pb-4">
                 <h3 className="font-bold text-base text-[#2B190E]">Workshop Profile & Contact Information</h3>
-                <p className="text-xs text-[#7A6252]">These details are reflected across the website header, footer, and quotation letters</p>
+                <p className="text-xs text-[#7A6252]">These details are reflected across the website header, footer, and customer communications</p>
               </div>
 
               <form onSubmit={handleSaveSettings} className="space-y-4">
@@ -1433,6 +1252,10 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
                   <p className="text-[#2B190E]">{selectedOrderForView.customerDistrict || 'Not specified'} &bull; {selectedOrderForView.customerAddress || 'No address'}</p>
                 </div>
                 <div>
+                  <label className="text-[10px] uppercase font-bold text-[#7A6252] block">Selected Product Type</label>
+                  <p className="font-semibold text-[#2B190E]">{selectedOrderForView.furnitureType || 'Custom Carpentry'}</p>
+                </div>
+                <div>
                   <label className="text-[10px] uppercase font-bold text-[#7A6252] block">Timber Wood Selection</label>
                   <p className="font-semibold text-[#8B5E3C]">{selectedOrderForView.woodType || 'Teak'}</p>
                 </div>
@@ -1441,14 +1264,12 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
                   <p className="text-[#2B190E]">{selectedOrderForView.finish || 'Natural PU'}</p>
                 </div>
                 <div>
-                  <label className="text-[10px] uppercase font-bold text-[#7A6252] block">Estimated Dimensions</label>
+                  <label className="text-[10px] uppercase font-bold text-[#7A6252] block">Dimensions (L &times; W &times; H)</label>
                   <p className="font-mono text-[#2B190E]">{selectedOrderForView.dimensions || 'Custom'}</p>
                 </div>
                 <div>
-                  <label className="text-[10px] uppercase font-bold text-[#7A6252] block">Estimated Cost</label>
-                  <p className="text-base font-black text-[#8B5E3C]">
-                    Rs. {selectedOrderForView.estimatedPrice ? Number(selectedOrderForView.estimatedPrice).toLocaleString() : 'Negotiable'}
-                  </p>
+                  <label className="text-[10px] uppercase font-bold text-[#7A6252] block">Order Date</label>
+                  <p className="text-[#2B190E]">{selectedOrderForView.createdAt || 'Recent'}</p>
                 </div>
               </div>
             </div>
@@ -1532,31 +1353,17 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Category</label>
-                  <select
-                    value={productForm.categoryId}
-                    onChange={(e) => setProductForm({ ...productForm, categoryId: Number(e.target.value) })}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none"
-                  >
-                    <option value={1}>Wooden Doors (දොරවල්)</option>
-                    <option value={2}>Pantry Cupboards (පැන්ට්‍රි කබඩ්)</option>
-                    <option value={3}>Staircases & Railings (පඩිපෙළ)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Base Price (LKR)</label>
-                  <input
-                    type="number"
-                    required
-                    placeholder="125000"
-                    value={productForm.basePrice}
-                    onChange={(e) => setProductForm({ ...productForm, basePrice: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Category</label>
+                <select
+                  value={productForm.categoryId}
+                  onChange={(e) => setProductForm({ ...productForm, categoryId: Number(e.target.value) })}
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none"
+                >
+                  <option value={1}>Wooden Doors (දොරවල්)</option>
+                  <option value={2}>Pantry Cupboards (පැන්ට්‍රි කබඩ්)</option>
+                  <option value={3}>Staircases & Railings (පඩිපෙළ)</option>
+                </select>
               </div>
 
               <div>
@@ -1692,148 +1499,6 @@ export default function AdminDashboard({ adminUser, setActiveTab, onLogout }) {
                   className="bg-[#2B190E] hover:bg-[#3D2415] text-white px-5 py-2 rounded-xl text-xs font-bold shadow-sm"
                 >
                   Save Photo
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================
-          MODAL 4: CREATE QUOTATION MODAL
-         ======================================================== */}
-      {isQuotationModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-[#E8DEC8] space-y-4 animate-scale-up max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#E8DEC8] pb-3">
-              <h3 className="font-bold text-base text-[#2B190E]">Draft New Quotation / Estimate</h3>
-              <button
-                onClick={() => setIsQuotationModalOpen(false)}
-                className="p-1.5 rounded-full hover:bg-gray-100 text-gray-500"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSaveQuotation} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Customer Name</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Dinesh Perera"
-                    value={quotationForm.customerName}
-                    onChange={(e) => setQuotationForm({ ...quotationForm, customerName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Customer Phone</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="077 123 4567"
-                    value={quotationForm.customerPhone}
-                    onChange={(e) => setQuotationForm({ ...quotationForm, customerPhone: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Project / Item Title</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. 8-Seater Teak Dining Table & Chairs"
-                  value={quotationForm.projectTitle}
-                  onChange={(e) => setQuotationForm({ ...quotationForm, projectTitle: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none focus:border-[#8B5E3C]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Timber Selection</label>
-                <select
-                  value={quotationForm.timberType}
-                  onChange={(e) => setQuotationForm({ ...quotationForm, timberType: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none"
-                >
-                  <option value="Teak Wood (තේක්ක)">Teak Wood (තේක්ක)</option>
-                  <option value="Mahogany (මහෝගනී)">Mahogany (මහෝගනී)</option>
-                  <option value="Nadun (නැදුන්)">Nadun (නැදුන්)</option>
-                  <option value="Jack Wood (කොස්)">Jack Wood (කොස්)</option>
-                  <option value="Mara / Sooriyamara (මාර)">Mara / Sooriyamara (මාර)</option>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2">
-                <div>
-                  <label className="block text-[10px] font-bold text-[#2B190E] uppercase mb-1">Material (LKR)</label>
-                  <input
-                    type="number"
-                    placeholder="80000"
-                    value={quotationForm.materialCost}
-                    onChange={(e) => setQuotationForm({ ...quotationForm, materialCost: e.target.value })}
-                    className="w-full px-2.5 py-2 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-bold text-[#2B190E] uppercase mb-1">Labour (LKR)</label>
-                  <input
-                    type="number"
-                    placeholder="35000"
-                    value={quotationForm.labourCost}
-                    onChange={(e) => setQuotationForm({ ...quotationForm, labourCost: e.target.value })}
-                    className="w-full px-2.5 py-2 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] font-bold text-[#2B190E] uppercase mb-1">Transport (LKR)</label>
-                  <input
-                    type="number"
-                    placeholder="5000"
-                    value={quotationForm.transportCost}
-                    onChange={(e) => setQuotationForm({ ...quotationForm, transportCost: e.target.value })}
-                    className="w-full px-2.5 py-2 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="bg-[#FAF4EB] p-3 rounded-xl border border-[#E8DEC8] flex items-center justify-between text-xs font-bold text-[#2B190E]">
-                <span>Calculated Total Amount:</span>
-                <span className="text-[#8B5E3C] text-sm font-black">
-                  Rs. {((Number(quotationForm.materialCost) || 0) + (Number(quotationForm.labourCost) || 0) + (Number(quotationForm.transportCost) || 0)).toLocaleString()}
-                </span>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#2B190E] uppercase mb-1">Status</label>
-                <select
-                  value={quotationForm.status}
-                  onChange={(e) => setQuotationForm({ ...quotationForm, status: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-[#E8DEC8] bg-[#FAF4EB]/40 text-xs font-semibold focus:outline-none"
-                >
-                  <option value="DRAFT">DRAFT</option>
-                  <option value="SENT">SENT</option>
-                  <option value="APPROVED">APPROVED</option>
-                </select>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-[#E8DEC8]">
-                <button
-                  type="button"
-                  onClick={() => setIsQuotationModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-100"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="bg-[#2B190E] hover:bg-[#3D2415] text-white px-5 py-2 rounded-xl text-xs font-bold shadow-sm"
-                >
-                  Save Quotation
                 </button>
               </div>
             </form>

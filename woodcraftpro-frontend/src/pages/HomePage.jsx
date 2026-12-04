@@ -650,7 +650,6 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                         if (onSelectProductForQuote) {
                           onSelectProductForQuote({
                             productName: photo.title,
-                            basePrice: 120000,
                             imageUrl: photo.src
                           });
                         } else {
@@ -901,7 +900,6 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                     if (onSelectProductForQuote) {
                       onSelectProductForQuote({
                         productName: selected.title,
-                        basePrice: 55000,
                         imageUrl: selected.src
                       });
                     } else {
@@ -987,7 +985,6 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                     if (onSelectProductForQuote) {
                       onSelectProductForQuote({
                         productName: selected.title,
-                        basePrice: 250000,
                         imageUrl: selected.src
                       });
                     } else {
@@ -1074,7 +1071,6 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                     if (onSelectProductForQuote) {
                       onSelectProductForQuote({
                         productName: selected.title,
-                        basePrice: 120000,
                         imageUrl: selected.src
                       });
                     } else {

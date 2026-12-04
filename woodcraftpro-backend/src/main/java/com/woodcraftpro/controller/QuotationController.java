@@ -40,17 +40,11 @@ public class QuotationController {
             quotation.getItems().forEach(item -> item.setQuotation(quotation));
         }
 
-        // Auto calculate total amount
-        BigDecimal itemsTotal = quotation.getItems() != null ?
-                quotation.getItems().stream()
-                        .map(i -> i.getTotalPrice() != null ? i.getTotalPrice() : BigDecimal.ZERO)
-                        .reduce(BigDecimal.ZERO, BigDecimal::add) : BigDecimal.ZERO;
-
-        BigDecimal mat = quotation.getMaterialCost() != null ? quotation.getMaterialCost() : BigDecimal.ZERO;
-        BigDecimal lab = quotation.getLabourCost() != null ? quotation.getLabourCost() : BigDecimal.ZERO;
-        BigDecimal add = quotation.getAdditionalCharges() != null ? quotation.getAdditionalCharges() : BigDecimal.ZERO;
-
-        quotation.setTotalAmount(itemsTotal.add(mat).add(lab).add(add));
+        // Price calculation disabled: custom carpentry pricing is determined individually offline
+        quotation.setMaterialCost(BigDecimal.ZERO);
+        quotation.setLabourCost(BigDecimal.ZERO);
+        quotation.setAdditionalCharges(BigDecimal.ZERO);
+        quotation.setTotalAmount(BigDecimal.ZERO);
 
         return quotationRepository.save(quotation);
     }

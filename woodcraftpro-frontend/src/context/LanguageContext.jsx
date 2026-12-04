@@ -81,7 +81,7 @@ const translations = {
 
     // Need Something Unique Banner
     needSomethingUnique: 'Need Custom Doors, Windows or Pantry?',
-    designIn3D: 'Calculate estimated cost by timber & dimensions instantly',
+    designIn3D: 'Select your timber, finish & dimensions to submit a custom carpentry order',
     designNow: 'Order Custom Woodwork',
 
     // Catalog Page
@@ -89,15 +89,12 @@ const translations = {
     catalogSubtitle: 'Browse our Sri Lankan solid wooden doors, staircases & pantry cupboards',
     searchPlaceholder: 'Search doors, staircases, pantry cupboards, uluwahu...',
     sortBy: 'Sort by:',
-    priceLowHigh: 'Price: Low to High',
-    priceHighLow: 'Price: High to Low',
     nameAZ: 'Name: A to Z',
     categories: 'Categories',
     allProducts: 'All Works',
     noProductsFound: 'No carpentry items matched your search criteria.',
     inStock: 'Available / Custom Order',
-    estimatedPrice: 'Estimated Price',
-    inquireQuote: 'Inquire / Quote',
+    inquireQuote: 'Inquire / Order',
 
     // Services Page
     servicesTitle: 'Our Carpentry & Timber Services',
@@ -134,7 +131,7 @@ const translations = {
 
     // Custom Order Page
     customOrderHeader: 'Order Custom Carpentry Work',
-    customOrderSub: 'Select doors, windows, staircases, pantry or ceilings. Choose timber & dimensions for instant price estimates.',
+    customOrderSub: 'Select doors, windows, staircases, pantry or custom woodwork. Choose timber, finish, dimensions & upload reference photos.',
     step1: '1. Select Work Type & Wood',
     step2: '2. Dimensions & Sketches',
     step3: '3. Customer Details & Submit',
@@ -155,8 +152,6 @@ const translations = {
     selectDistrict: 'Select District',
     phoneField: 'Phone Number (WhatsApp) *',
     notesField: 'Special Requirements / Notes',
-    estimatedPriceTitle: 'Estimated Guideline Price',
-    disclaimerNote: 'Note: This is an estimated guideline price. The final cost will be confirmed after site measurement by our master carpenter.',
     submitOrderWhatsApp: 'Send Order via WhatsApp',
     orderSuccessModalTitle: 'Order Request Sent Successfully!',
     orderSuccessModalSub: 'Your carpentry order details have been sent to our master carpenter via WhatsApp.',
@@ -200,8 +195,6 @@ const translations = {
     username: 'Username',
     password: 'Password',
     signIn: 'Sign In To Dashboard',
-    totalRevenue: 'Total Revenue',
-    pendingBalance: 'Pending Balance',
     newInquiries: 'New Inquiries',
     catalogItems: 'Catalogue Items'
   },
@@ -286,7 +279,7 @@ const translations = {
 
     // Need Something Unique Banner
     needSomethingUnique: 'දොරවල්, ජනෙල් හෝ පැන්ට්‍රි කබඩ් අවශ්‍යද?',
-    designIn3D: 'ලී වර්ගය සහ ප්‍රමාණය අනුව දළ මිල ගණන් ලබාගන්න',
+    designIn3D: 'ලී වර්ගය, නිමාව සහ ප්‍රමාණය තෝරා ඔබගේ අභිරුචි ඇණවුම යොමු කරන්න',
     designNow: 'දැන්ම සාදාගන්න',
 
     // Catalog Page
@@ -294,15 +287,12 @@ const translations = {
     catalogSubtitle: 'අපගේ තේක්ක දොරවල්, පඩිපෙළ සහ පැන්ට්‍රි කබඩ් පරීක්ෂා කරන්න',
     searchPlaceholder: 'දොරවල්, පඩිපෙළ, පැන්ට්‍රි කබඩ්, උළුවහු සොයන්න...',
     sortBy: 'වර්ගීකරණය:',
-    priceLowHigh: 'මිල: අඩු සිට වැඩි',
-    priceHighLow: 'මිල: වැඩි සිට අඩු',
     nameAZ: 'නම: A සිට Z',
     categories: 'වර්ගීකරණයන්',
     allProducts: 'සියලුම නිර්මාණ',
     noProductsFound: 'ඔබ සොයන නිර්මාණ සොයාගත නොහැකි විය.',
     inStock: 'ඇණවුම් කළ හැක',
-    estimatedPrice: 'අනුමාන මිල',
-    inquireQuote: 'විමසන්න / Quote',
+    inquireQuote: 'විමසන්න / ඇණවුම් කරන්න',
 
     // Services Page
     servicesTitle: 'අපගේ වඩු සේවාවන්',
@@ -339,7 +329,7 @@ const translations = {
 
     // Custom Order Page
     customOrderHeader: 'අභිරුචි වඩු නිර්මාණයකට Order කරන්න',
-    customOrderSub: 'දොරවල්, ජනෙල්, පැන්ට්‍රි හෝ සිවිලිම් සඳහා ලී වර්ගය සහ ප්‍රමාණයන් තෝරා දළ මිල ගණන් ගන්න.',
+    customOrderSub: 'දොරවල්, ජනෙල්, පැන්ට්‍රි හෝ අභිරුචි වඩු නිර්මාණ සඳහා ලී වර්ගය, ප්‍රමාණයන් සහ ඡායාරූප යොමු කරන්න.',
     step1: '1. නිර්මාණය සහ ලී වර්ගය තෝරන්න',
     step2: '2. ප්‍රමාණයන් සහ ඡායාරූප',
     step3: '3. ඔබගේ තොරතුරු සහ යොමු කිරීම',
@@ -360,8 +350,6 @@ const translations = {
     selectDistrict: 'දිස්ත්‍රික්කය තෝරන්න',
     phoneField: 'දුරකථන අංකය (WhatsApp) *',
     notesField: 'විශේෂ සටහන්',
-    estimatedPriceTitle: 'අනුමාන දළ මිල ගණන්',
-    disclaimerNote: 'සැලකිය යුතුයි: මෙය දළ තක්සේරු මිලක් පමණි. අවසන් මිල ස්ථානීය මැනීම් පරීක්ෂාවෙන් පසු තීරණය වේ.',
     submitOrderWhatsApp: 'WhatsApp හරහා Order එක යොමු කරන්න',
     orderSuccessModalTitle: 'ඇණවුම සාර්ථකව යොමු විය!',
     orderSuccessModalSub: 'ඔබගේ අභිරුචි වඩු ඇණවුම් විස්තර WhatsApp හරහා අපගේ ශිල්පීන් වෙත යොමු කරන ලදී.',
@@ -405,8 +393,6 @@ const translations = {
     username: 'පරිශීලක නාමය',
     password: 'මුරපදය',
     signIn: 'ඇතුළු වන්න',
-    totalRevenue: 'මුළු ආදායම',
-    pendingBalance: 'ලැබීමට ඇති මුදල්',
     newInquiries: 'නව විමසීම්',
     catalogItems: 'භාණ්ඩ ප්‍රමාණය'
   },
@@ -491,7 +477,7 @@ const translations = {
 
     // Need Something Unique Banner
     needSomethingUnique: 'கதவுகள், ஜன்னல்கள் அல்லது அலமாரிகள் வேண்டுமா?',
-    designIn3D: 'மர வகை, அளவுக்கு ஏற்ப தோராயமான விலையை அறியுங்கள்',
+    designIn3D: 'மர வகை, அளவு மற்றும் விவரங்களை தேர்வு செய்து ஆர்டர் செய்க',
     designNow: 'இப்போதே ஆர்டர் செய்க',
 
     // Catalog Page
@@ -499,15 +485,12 @@ const translations = {
     catalogSubtitle: 'எங்கள் மரக் கதவுகள், படிக்கட்டுகள் மற்றும் சமையலறை அலமாரிகள்',
     searchPlaceholder: 'கதவு, படிகள், அலமாரி, நிலை தேடுங்கள்...',
     sortBy: 'வரிசைப்படுத்து:',
-    priceLowHigh: 'விலை: குறைந்ததிலிருந்து',
-    priceHighLow: 'விலை: அதிகத்திலிருந்து',
     nameAZ: 'பெயர்: A முதல் Z',
     categories: 'வகைகள்',
     allProducts: 'அனைத்தும்',
     noProductsFound: 'எதுவும் கிடைக்கவில்லை.',
     inStock: 'கிடைக்கிறது / ஆர்டர் செய்யலாம்',
-    estimatedPrice: 'மதிப்பிடப்பட்ட விலை',
-    inquireQuote: 'விசாரிக்க / Quote',
+    inquireQuote: 'விசாரிக்க / ஆர்டர்',
 
     // Services Page
     servicesTitle: 'எங்கள் தச்சு சேவைகள்',
@@ -565,8 +548,6 @@ const translations = {
     selectDistrict: 'மாவட்டத்தை தேர்ந்தெடுக்கவும்',
     phoneField: 'தொலைபேசி எண் (WhatsApp) *',
     notesField: 'கூடுதல் குறிப்புகள்',
-    estimatedPriceTitle: 'மதிப்பிடப்பட்ட விலை',
-    disclaimerNote: 'குறிப்பு: இது தோராயமான மதிப்பீடு மட்டுமே. இறுதி விலை அளவீடுகளுக்கு பின் முடிவு செய்யப்படும்.',
     submitOrderWhatsApp: 'WhatsApp வழியே அனுப்புக',
     orderSuccessModalTitle: 'ஆர்டர் அனுப்பப்பட்டது!',
     orderSuccessModalSub: 'உங்கள் ஆர்டர் விவரங்கள் WhatsApp வழியே எங்கள் தச்சருக்கு அனுப்பப்பட்டது.',
@@ -610,8 +591,6 @@ const translations = {
     username: 'பயனர் பெயர்',
     password: 'கடவுச்சொல்',
     signIn: 'உள்நுழைக',
-    totalRevenue: 'மொத்த வருமானம்',
-    pendingBalance: 'நிலுவை தொகை',
     newInquiries: 'புதிய விசாரணைகள்',
     catalogItems: 'பொருட்கள் எண்ணிக்கை'
   }
