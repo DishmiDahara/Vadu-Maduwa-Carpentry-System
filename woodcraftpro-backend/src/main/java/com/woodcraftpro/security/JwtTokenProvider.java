@@ -7,20 +7,35 @@ import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
+import java.security.SecureRandom;
 import java.util.Date;
 
 @Component
 public class JwtTokenProvider {
 
-    @Value("${app.jwt.secret}")
+    @Value("${app.jwt.secret:}")
     private String jwtSecret;
 
-    @Value("${app.jwt.expiration-ms}")
+    @Value("${app.jwt.expiration-ms:86400000}")
     private long jwtExpirationMs;
 
+    private volatile Key fallbackKey;
+
     private Key getSigningKey() {
-        byte[] keyBytes = jwtSecret.getBytes(StandardCharsets.UTF_8);
-        return Keys.hmacShaKeyFor(keyBytes);
+        if (jwtSecret != null && jwtSecret.trim().length() >= 32) {
+            byte[] keyBytes = jwtSecret.trim().getBytes(StandardCharsets.UTF_8);
+            return Keys.hmacShaKeyFor(keyBytes);
+        }
+        if (fallbackKey == null) {
+            synchronized (this) {
+                if (fallbackKey == null) {
+                    byte[] randomBytes = new byte[64];
+                    new SecureRandom().nextBytes(randomBytes);
+                    fallbackKey = Keys.hmacShaKeyFor(randomBytes);
+                }
+            }
+        }
+        return fallbackKey;
     }
 
     public String generateToken(String username, String role) {

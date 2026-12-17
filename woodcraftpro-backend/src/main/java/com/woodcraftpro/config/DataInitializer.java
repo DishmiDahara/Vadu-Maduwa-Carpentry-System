@@ -21,10 +21,10 @@ public class DataInitializer implements CommandLineRunner {
     private final CategoryRepository categoryRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${app.admin.initial-username:admin}")
+    @Value("${app.admin.initial-username:}")
     private String initialUsername;
 
-    @Value("${app.admin.initial-password:WaduAdmin@2026}")
+    @Value("${app.admin.initial-password:}")
     private String initialPassword;
 
     public DataInitializer(
@@ -51,12 +51,14 @@ public class DataInitializer implements CommandLineRunner {
             }
         }
 
-        // 2. Ensure at least one admin user exists
-        if (userRepository.findByUsername(initialUsername).isEmpty()) {
+        // 2. Ensure at least one admin user exists when bootstrap credentials are supplied via environment variables
+        if (initialUsername != null && !initialUsername.isBlank()
+                && initialPassword != null && !initialPassword.isBlank()
+                && userRepository.findByUsername(initialUsername.trim()).isEmpty()) {
             User admin = User.builder()
-                    .username(initialUsername)
+                    .username(initialUsername.trim())
                     .password(passwordEncoder.encode(initialPassword))
-                    .email("admin@wadumaduwa.lk")
+                    .email("info@wadumaduwa.lk")
                     .fullName("Dhara Gajanayaka (Master Carpenter)")
                     .role("ROLE_ADMIN")
                     .active(true)

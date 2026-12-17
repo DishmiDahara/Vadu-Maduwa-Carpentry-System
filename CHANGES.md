@@ -63,3 +63,8 @@
   - Verified `cd woodcraftpro-backend ; .\mvnw.cmd test package`: **10/10 tests passed, BUILD SUCCESS**.
   - Verified `npm --prefix woodcraftpro-frontend run build` and `npm --prefix woodcraftpro-frontend run lint`: **0 errors, BUILD SUCCESS**.
   - Verified case-sensitive zero-pricing audit across all admin and custom-order files: **0 pricing fields, calculations, or labels**.
+
+## Security & UI Cleanup — Remove Public Admin Portal Button & Hardcoded Credentials
+- **Navbar (`src/components/Navbar.jsx`) & `LanguageContext.jsx`**: Removed the public `Admin Portal` (`ඇඩ්මින් පිවිසුම` / `நிர்வாகி உள்நுழைவு`) button from desktop and mobile navigation so visitors no longer see an admin login button on the public navbar. Only already-authenticated admins see `Admin Desk` and `Logout`.
+- **Direct Admin URL Route (`src/App.jsx`)**: Added URL path/hash routing (`/admin` or `#/admin`) so the workshop owner can open the Staff Portal directly via URL without a public navbar link.
+- **Credential Removal (`application.properties`, `DataInitializer.java`, `JwtTokenProvider.java`)**: Removed all hardcoded DB usernames/passwords, default admin bootstrap password, and fallback JWT signing secret from source files. Configuration now relies strictly on environment variables (`SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `APP_JWT_SECRET`, `APP_ADMIN_USERNAME`, `APP_ADMIN_PASSWORD`) or local-only `application-local.properties` (ignored by git).

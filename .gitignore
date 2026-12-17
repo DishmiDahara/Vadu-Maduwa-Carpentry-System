@@ -6,6 +6,8 @@ woodcraftpro-frontend/woodcraftpro-frontend/
 *.local
 .env
 .env.*
+application-local.properties
+woodcraftpro-backend/src/main/resources/application-local.properties
 
 # Uploaded runtime files
 uploads/

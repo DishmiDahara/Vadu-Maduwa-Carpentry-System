@@ -16,18 +16,56 @@ import CustomOrderPage from './pages/CustomOrderPage';
 import AdminLoginPage from './pages/AdminLoginPage';
 import AdminDashboard from './pages/AdminDashboard';
 
+function isAdminUrlRoute() {
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  return (
+    path === '/admin' ||
+    path.startsWith('/admin/') ||
+    hash === '#admin' ||
+    hash === '#/admin'
+  );
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState('home');
+  const [adminUser, setAdminUser] = useState(() => getStoredAdminSession());
+  const [activeTab, setActiveTabState] = useState(() => {
+    if (isAdminUrlRoute()) {
+      return getStoredAdminSession()?.token ? 'admin-dashboard' : 'admin-login';
+    }
+    return 'home';
+  });
   const [selectedProductForQuote, setSelectedProductForQuote] = useState(null);
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState(false);
-  const [adminUser, setAdminUser] = useState(() => getStoredAdminSession());
+
+  const setActiveTab = (nextTab) => {
+    setActiveTabState(nextTab);
+    const isAdminTab = nextTab === 'admin-login' || nextTab === 'admin-dashboard';
+    if (!isAdminTab && isAdminUrlRoute()) {
+      window.history.replaceState(null, '', '/');
+    }
+  };
+
+  useEffect(() => {
+    const syncRoute = () => {
+      if (isAdminUrlRoute()) {
+        setActiveTabState(getStoredAdminSession()?.token ? 'admin-dashboard' : 'admin-login');
+      }
+    };
+    window.addEventListener('popstate', syncRoute);
+    window.addEventListener('hashchange', syncRoute);
+    return () => {
+      window.removeEventListener('popstate', syncRoute);
+      window.removeEventListener('hashchange', syncRoute);
+    };
+  }, []);
 
   useEffect(() => {
     const handleExpired = () => {
       clearAdminSession();
       setAdminUser(null);
       setSessionExpiredNotice(true);
-      setActiveTab((prev) => (prev === 'admin-dashboard' ? 'admin-login' : prev));
+      setActiveTabState((prev) => (prev === 'admin-dashboard' ? 'admin-login' : prev));
     };
     window.addEventListener('wadu:session-expired', handleExpired);
     return () => window.removeEventListener('wadu:session-expired', handleExpired);

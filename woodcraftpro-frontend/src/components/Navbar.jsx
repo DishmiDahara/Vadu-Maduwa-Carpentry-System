@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PhoneCall, ShieldCheck, UserCheck, LogOut, Globe, Menu, X, ChevronDown, ArrowRight } from 'lucide-react';
+import { PhoneCall, UserCheck, LogOut, Globe, Menu, X, ChevronDown, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import logoImg from '../assets/logo.png';
 
@@ -97,7 +97,7 @@ export default function Navbar({ activeTab, setActiveTab, onOpenInquiry, adminUs
             <span className="xs:hidden sm:hidden">Call</span>
           </button>
 
-          {adminUser ? (
+          {adminUser && (
             <div className="flex items-center gap-1.5">
               <button
                 onClick={() => handleNavClick('admin-dashboard')}
@@ -118,14 +118,6 @@ export default function Navbar({ activeTab, setActiveTab, onOpenInquiry, adminUs
                 <LogOut className="w-4 h-4" />
               </button>
             </div>
-          ) : (
-            <button
-              onClick={() => handleNavClick('admin-login')}
-              className="hidden xl:flex items-center gap-1.5 text-xs text-gray-600 hover:text-[#C68B59] px-2.5 py-2 rounded-lg hover:bg-gray-100 transition-colors font-medium cursor-pointer"
-            >
-              <ShieldCheck className="w-4 h-4 text-[#C68B59]" />
-              {t('adminPortal')}
-            </button>
           )}
         </div>
 
@@ -179,16 +171,6 @@ export default function Navbar({ activeTab, setActiveTab, onOpenInquiry, adminUs
               <PhoneCall className="w-4 h-4" />
               {t('requestQuote')}
             </button>
-
-            {!adminUser && (
-              <button
-                onClick={() => handleNavClick('admin-login')}
-                className="w-full flex items-center justify-center gap-2 bg-gray-100 text-gray-700 hover:bg-gray-200 py-2.5 rounded-xl font-medium text-xs transition-colors cursor-pointer"
-              >
-                <ShieldCheck className="w-4 h-4 text-[#C68B59]" />
-                {t('adminPortal')}
-              </button>
-            )}
           </div>
         </div>
       )}

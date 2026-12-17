@@ -17,7 +17,6 @@ const translations = {
     requestQuote: 'Request Quote',
     callUs: 'Call Us',
     adminDesk: 'Admin Desk',
-    adminPortal: 'Admin Portal',
     
     // Services List (The 7 actual offerings)
     svcDoors: 'Wooden Doors',
@@ -215,7 +214,6 @@ const translations = {
     requestQuote: 'මිල ගණන් ලබාගන්න',
     callUs: 'අමතන්න',
     adminDesk: 'ඇඩ්මින් පාලකය',
-    adminPortal: 'ඇඩ්මින් පිවිසුම',
     
     // Services List
     svcDoors: 'ලී දොරවල්',
@@ -413,7 +411,6 @@ const translations = {
     requestQuote: 'விலை கேட்க',
     callUs: 'அழைக்க',
     adminDesk: 'நிர்வாகி பகுதி',
-    adminPortal: 'நிர்வாகி உள்நுழைவு',
     
     // Services List
     svcDoors: 'மரக் கதவுகள்',
