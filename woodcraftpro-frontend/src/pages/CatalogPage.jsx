@@ -127,8 +127,13 @@ export default function CatalogPage({ onSelectProductForQuote, onOpenInquiry }) 
   }, [activeProducts, selectedCategory, searchQuery, sortBy, t]);
 
   const handleProductInquiry = (product) => {
+    const normalized = {
+      ...product,
+      productName: product.productName || product.title,
+      imageUrl: product.imageUrl || product.image
+    };
     if (onSelectProductForQuote) {
-      onSelectProductForQuote(product);
+      onSelectProductForQuote(normalized);
     } else if (onOpenInquiry) {
       onOpenInquiry();
     }

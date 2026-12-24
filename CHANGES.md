@@ -77,3 +77,9 @@
 - **Complete Pricing/Quote Text Removal**:
   - Updated remaining quotation/budget/pricing copy in [TrustProofSection.jsx](woodcraftpro-frontend/src/components/TrustProofSection.jsx), [HomePage.jsx](woodcraftpro-frontend/src/pages/HomePage.jsx), [CustomOrderPage.jsx](woodcraftpro-frontend/src/pages/CustomOrderPage.jsx), and all three languages (`EN`, `SI`, `TA`) in [LanguageContext.jsx](woodcraftpro-frontend/src/context/LanguageContext.jsx).
 - **Verified**: `npm --prefix woodcraftpro-frontend run build` & `lint` passed (`0` errors).
+
+## Product Inquiry Image in WhatsApp Messages
+- Added `resolveAbsoluteMediaUrl(url)` in [api.js](woodcraftpro-frontend/src/services/api.js) to convert relative `/images/...` and `/api/uploads/...` paths into clickable absolute HTTPS URLs for WhatsApp messages (while excluding temporary `blob:`/`data:` URLs).
+- Updated [CatalogPage.jsx](woodcraftpro-frontend/src/pages/CatalogPage.jsx), [HomePage.jsx](woodcraftpro-frontend/src/pages/HomePage.jsx), [GalleryPage.jsx](woodcraftpro-frontend/src/pages/GalleryPage.jsx), and [App.jsx](woodcraftpro-frontend/src/App.jsx) so every **Inquire / Order** action passes normalized product title, category, and image URL and scrolls smoothly to the inquiry view.
+- Upgraded [ContactPage.jsx](woodcraftpro-frontend/src/pages/ContactPage.jsx) to show the selected product preview card (image, title, category, clear button), include the selected product name, category, and full Product Image URL in WhatsApp messages and saved inquiries, and provide a direct **Send Inquiry via WhatsApp (with Image)** button on the form and post-submit confirmation.
+- Updated [CustomOrderPage.jsx](woodcraftpro-frontend/src/pages/CustomOrderPage.jsx) to include the shareable design/reference image URL in WhatsApp custom order messages.

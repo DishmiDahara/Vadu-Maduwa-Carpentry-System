@@ -650,6 +650,7 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                         if (onSelectProductForQuote) {
                           onSelectProductForQuote({
                             productName: photo.title,
+                            category: 'Staircases',
                             imageUrl: photo.src
                           });
                         } else {
@@ -728,7 +729,16 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                 <div className="p-4 space-y-2.5">
                   <h3 className="font-bold text-xs text-[#2B190E] line-clamp-1">{item.title}</h3>
                   <button
-                    onClick={() => setActiveTab('catalog')}
+                    onClick={() => {
+                      if (onSelectProductForQuote) {
+                        onSelectProductForQuote({
+                          productName: item.title,
+                          imageUrl: item.image
+                        });
+                      } else {
+                        setActiveTab('catalog');
+                      }
+                    }}
                     className="w-full bg-[#FAF4EB] hover:bg-[#8B5E3C] hover:text-white text-[#8B5E3C] py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border border-[#E8DEC8]"
                   >
                     <span>{t('inquireQuote') || 'Inquire / Order'}</span>
@@ -900,6 +910,7 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                     if (onSelectProductForQuote) {
                       onSelectProductForQuote({
                         productName: selected.title,
+                        category: 'Wooden Doors',
                         imageUrl: selected.src
                       });
                     } else {
@@ -985,6 +996,7 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                     if (onSelectProductForQuote) {
                       onSelectProductForQuote({
                         productName: selected.title,
+                        category: 'Pantry Cupboards',
                         imageUrl: selected.src
                       });
                     } else {
@@ -1071,6 +1083,7 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                     if (onSelectProductForQuote) {
                       onSelectProductForQuote({
                         productName: selected.title,
+                        category: 'Staircases',
                         imageUrl: selected.src
                       });
                     } else {

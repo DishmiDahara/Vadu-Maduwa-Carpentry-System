@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Eye, X, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Eye, X, ChevronLeft, ChevronRight, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { api, resolveMediaUrl } from '../services/api';
 
-export default function GalleryPage() {
+export default function GalleryPage({ onSelectProductForQuote }) {
   const { t } = useLanguage();
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -298,16 +298,36 @@ export default function GalleryPage() {
             </div>
 
             {/* Details Footer */}
-            <div className="flex items-center justify-between pt-1">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <div>
                 <h3 className="font-bold text-xs sm:text-sm text-amber-200">{activePhoto.title}</h3>
                 {activePhoto.description && (
                   <p className="text-[11px] text-amber-200/70 mt-0.5">{activePhoto.description}</p>
                 )}
               </div>
-              <span className="text-[11px] text-gray-400">
-                {activePhoto.completedDate || activePhoto.category}
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-[11px] text-gray-400">
+                  {activePhoto.completedDate || activePhoto.category}
+                </span>
+                {onSelectProductForQuote && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const chosen = activePhoto;
+                      setLightboxIndex(null);
+                      onSelectProductForQuote({
+                        productName: chosen.title,
+                        category: chosen.category,
+                        imageUrl: chosen.image
+                      });
+                    }}
+                    className="bg-[#8B5E3C] hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <span>{t('inquireQuote') || 'Inquire / Order'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
           </div>

@@ -87,6 +87,7 @@ export default function App() {
   const handleOpenInquiryWithProduct = (product = null) => {
     setSelectedProductForQuote(product);
     setActiveTab('contact');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const isCustomerPage = ['home', 'about', 'catalog', 'services', 'gallery', 'feedback', 'contact', 'custom-order'].includes(activeTab);
@@ -138,11 +139,14 @@ export default function App() {
                 onOpenInquiry={() => handleOpenInquiryWithProduct(null)}
               />
             )}
-            {activeTab === 'gallery' && <GalleryPage />}
+            {activeTab === 'gallery' && (
+              <GalleryPage onSelectProductForQuote={handleOpenInquiryWithProduct} />
+            )}
             {activeTab === 'feedback' && <FeedbackPage />}
             {activeTab === 'contact' && (
               <ContactPage
                 selectedProduct={selectedProductForQuote}
+                onClearSelectedProduct={() => setSelectedProductForQuote(null)}
                 onOpenInquiry={() => handleOpenInquiryWithProduct(null)}
               />
             )}

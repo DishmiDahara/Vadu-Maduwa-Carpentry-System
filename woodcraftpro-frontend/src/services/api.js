@@ -17,6 +17,19 @@ export function resolveMediaUrl(url) {
   return url;
 }
 
+export function resolveAbsoluteMediaUrl(url) {
+  if (!url) return '';
+  const resolved = resolveMediaUrl(url);
+  if (!resolved || resolved.startsWith('blob:') || resolved.startsWith('data:')) {
+    return '';
+  }
+  if (resolved.startsWith('http://') || resolved.startsWith('https://')) {
+    return encodeURI(resolved);
+  }
+  const path = resolved.startsWith('/') ? resolved : `/${resolved}`;
+  return encodeURI(`${window.location.origin}${path}`);
+}
+
 export function getStoredAdminSession() {
   try {
     const raw = localStorage.getItem('woodcraft_admin');

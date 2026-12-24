@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useWorkshopSettings } from '../context/WorkshopSettingsContext';
-import { api, resolveMediaUrl } from '../services/api';
+import { api, resolveMediaUrl, resolveAbsoluteMediaUrl } from '../services/api';
 import { SRI_LANKA_DISTRICTS, normalizeSriLankaPhone } from '../utils/workshopHelpers';
 
 export default function CustomOrderPage() {
@@ -223,6 +223,8 @@ export default function CustomOrderPage() {
     const orderRefLine = createdOrder?.orderNumber ? `• *ඇණවුම් අංකය (Order #):* ${createdOrder.orderNumber}\n` : '';
     const dateLine = preferredCompletionDate ? `• *අපේක්ෂිත දිනය (Preferred Date):* ${preferredCompletionDate}\n` : '';
     const emailLine = userEmail.trim() ? `• *ඊමේල් (Email):* ${userEmail.trim()}\n` : '';
+    const shareableImageUrl = resolveAbsoluteMediaUrl(persistentImageUrl || currentWork.img);
+    const imageLine = shareableImageUrl ? `• *නිර්මාණ ඡායාරූපය (Design Image):* ${shareableImageUrl}\n` : '';
 
     const message = `*වඩු මඩුව (Wadu Maduwa) - නව අභිරුචි වඩු ඇණවුම*
 
@@ -238,7 +240,7 @@ ${emailLine}
 • *නිමාව (Finish):* ${currentFinish.name}
 • *ප්‍රමාණයන් (Dimensions):* ${dimText}
 • *ප්‍රමාණය (Quantity):* ${qty}
-${dateLine}
+${dateLine}${imageLine}
 *විශේෂ සටහන / Description:*
 ${orderDescription.trim() || 'නැත'}`;
 

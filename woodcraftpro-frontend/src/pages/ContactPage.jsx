@@ -9,55 +9,91 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
-  MessageCircle
+  MessageCircle,
+  X
 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useWorkshopSettings } from '../context/WorkshopSettingsContext';
-import { api } from '../services/api';
+import { api, resolveMediaUrl, resolveAbsoluteMediaUrl } from '../services/api';
 import { normalizeSriLankaPhone } from '../utils/workshopHelpers';
 
-export default function ContactPage({ selectedProduct }) {
+export default function ContactPage({ selectedProduct, onClearSelectedProduct }) {
   const { t } = useLanguage();
   const { settings } = useWorkshopSettings();
 
   const initialProductName = selectedProduct?.productName || selectedProduct?.title || '';
+  const initialProductCategory = selectedProduct?.category || '';
+  const initialProductImage = selectedProduct?.imageUrl || selectedProduct?.image || '';
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
     productInterest: initialProductName,
+    productCategory: initialProductCategory,
+    productImage: initialProductImage,
     message: initialProductName ? `I am inquiring about ${initialProductName}.` : ''
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [serverOffline, setServerOffline] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [lastWhatsAppUrl, setLastWhatsAppUrl] = useState('');
+  const [lastProductSnapshot, setLastProductSnapshot] = useState(null);
 
   useEffect(() => {
     const productName = selectedProduct?.productName || selectedProduct?.title || '';
-    if (productName) {
+    const productCategory = selectedProduct?.category || '';
+    const productImage = selectedProduct?.imageUrl || selectedProduct?.image || '';
+    if (productName || productImage) {
+      setSubmitted(false);
+      setError('');
+      setServerOffline(false);
       setFormData((prev) => ({
         ...prev,
         productInterest: productName,
-        message: prev.message || `I am inquiring about ${productName}.`
+        productCategory,
+        productImage,
+        message: `I am inquiring about ${productName || 'this carpentry product'}.`
       }));
     }
   }, [selectedProduct]);
 
-  const buildWhatsAppUrl = () => {
+  const buildWhatsAppUrl = (snapshot = formData) => {
     const workshopWa = normalizeSriLankaPhone(settings.whatsapp || settings.phone, '94773769849');
+    const absImageUrl = resolveAbsoluteMediaUrl(snapshot.productImage);
+    const hasProduct = Boolean((snapshot.productInterest || '').trim() || absImageUrl);
+
     const lines = [
-      '*වඩු මඩුව (Wadu Maduwa) - Customer Inquiry*',
+      '*වඩු මඩුව (Wadu Maduwa) - Product Inquiry*',
       '',
-      `• *Name:* ${formData.name.trim() || '-'}`,
-      `• *Phone:* ${formData.phone.trim() || '-'}`,
-      formData.email.trim() ? `• *Email:* ${formData.email.trim()}` : null,
-      formData.productInterest.trim() ? `• *Interested In:* ${formData.productInterest.trim()}` : null,
+      snapshot.productInterest?.trim() ? `• *Selected Product:* ${snapshot.productInterest.trim()}` : null,
+      snapshot.productCategory?.trim() ? `• *Category:* ${snapshot.productCategory.trim()}` : null,
+      absImageUrl ? `• *Product Image:* ${absImageUrl}` : null,
+      hasProduct ? '' : null,
+      '*Customer Details:*',
+      `• *Name:* ${(snapshot.name || '').trim() || '-'}`,
+      `• *Phone:* ${(snapshot.phone || '').trim() || '-'}`,
+      (snapshot.email || '').trim() ? `• *Email:* ${snapshot.email.trim()}` : null,
       '',
-      '*Message:*',
-      formData.message.trim() || '-'
+      '*Inquiry Details / Message:*',
+      (snapshot.message || '').trim() || '-'
     ].filter((l) => l !== null);
+
     return `https://wa.me/${workshopWa}?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
+
+  const handleClearProduct = () => {
+    setFormData((prev) => ({
+      ...prev,
+      productInterest: '',
+      productCategory: '',
+      productImage: '',
+      message: prev.message.startsWith('I am inquiring about ') ? '' : prev.message
+    }));
+    if (onClearSelectedProduct) {
+      onClearSelectedProduct();
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -70,6 +106,13 @@ export default function ContactPage({ selectedProduct }) {
       return;
     }
 
+    const absImageUrl = resolveAbsoluteMediaUrl(formData.productImage);
+    const snapshot = { ...formData };
+    const waUrl = buildWhatsAppUrl(snapshot);
+    const messageWithImage = absImageUrl
+      ? `${formData.message.trim()}\n\nProduct Image: ${absImageUrl}`
+      : formData.message.trim();
+
     setSubmitting(true);
     try {
       await api.createInquiry({
@@ -77,14 +120,33 @@ export default function ContactPage({ selectedProduct }) {
         customerPhone: formData.phone.trim(),
         customerEmail: formData.email.trim() || null,
         productInterest: formData.productInterest.trim() || null,
-        message: formData.message.trim()
+        message: messageWithImage
       });
+      setLastWhatsAppUrl(waUrl);
+      setLastProductSnapshot(
+        snapshot.productInterest || snapshot.productImage
+          ? {
+              name: snapshot.productInterest,
+              category: snapshot.productCategory,
+              image: snapshot.productImage
+            }
+          : null
+      );
       setSubmitted(true);
-      setFormData({ name: '', email: '', phone: '', productInterest: '', message: '' });
+      setFormData({
+        name: '',
+        email: '',
+        phone: '',
+        productInterest: '',
+        productCategory: '',
+        productImage: '',
+        message: ''
+      });
+      if (onClearSelectedProduct) onClearSelectedProduct();
     } catch (err) {
       if (err?.isNetworkError) {
         setServerOffline(true);
-        setError('Our online inquiry server is currently unavailable. Please send your message directly via WhatsApp or call our workshop below.');
+        setError('Our online inquiry server is currently unavailable. Please send your inquiry directly via WhatsApp or call our workshop below.');
       } else {
         setError(err.message || 'Could not submit inquiry right now. Please try again or contact us on WhatsApp.');
       }
@@ -98,6 +160,7 @@ export default function ContactPage({ selectedProduct }) {
   };
 
   const phoneClean = (settings.phone || '0773769849').replace(/\s+/g, '');
+  const previewImageSrc = resolveMediaUrl(formData.productImage);
 
   return (
     <div className="bg-[#FBF8F3] text-[#2B190E] min-h-screen pb-16 pt-6">
@@ -223,22 +286,82 @@ export default function ContactPage({ selectedProduct }) {
             <h3 className="text-base font-extrabold text-[#2B190E]">{t('sendMessage')}</h3>
 
             {submitted ? (
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-5 text-center space-y-2.5">
+              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-5 text-center space-y-3">
                 <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
                 <p className="text-xs font-bold text-emerald-800">{t('messageSentSuccess')}</p>
-                <p className="text-[11px] text-emerald-700">
-                  Our workshop team has received your inquiry and will contact you shortly.
-                </p>
+                {lastProductSnapshot && (
+                  <div className="bg-white border border-[#E8DEC8] rounded-xl p-2.5 flex items-center gap-3 text-left">
+                    {lastProductSnapshot.image && (
+                      <img
+                        src={resolveMediaUrl(lastProductSnapshot.image)}
+                        alt={lastProductSnapshot.name || 'Selected product'}
+                        className="w-12 h-12 rounded-lg object-cover border border-[#E8DEC8] shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      {lastProductSnapshot.category && (
+                        <span className="text-[10px] font-bold text-[#8B5E3C] uppercase block">
+                          {lastProductSnapshot.category}
+                        </span>
+                      )}
+                      <span className="text-xs font-bold text-[#2B190E] line-clamp-2 block">
+                        {lastProductSnapshot.name}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {lastWhatsAppUrl && (
+                  <a
+                    href={lastWhatsAppUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors shadow-sm"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>Also Send via WhatsApp (with Product Photo)</span>
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={() => setSubmitted(false)}
-                  className="mt-2 inline-block text-xs font-bold text-[#8B5E3C] underline cursor-pointer"
+                  className="inline-block text-xs font-bold text-[#8B5E3C] underline cursor-pointer"
                 >
                   Send another inquiry
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-3">
+                {/* Selected Product Preview Card (when user clicked Inquire / Order on a product) */}
+                {(formData.productInterest || previewImageSrc) && (
+                  <div className="bg-[#FAF4EB] border border-[#E8DEC8] rounded-xl p-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      {previewImageSrc && (
+                        <img
+                          src={previewImageSrc}
+                          alt={formData.productInterest || 'Selected product'}
+                          className="w-14 h-14 rounded-lg object-cover border border-[#8B5E3C]/40 bg-white shrink-0 shadow-sm"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <span className="text-[10px] font-bold text-[#8B5E3C] uppercase tracking-wider block">
+                          {formData.productCategory || 'Selected Carpentry Item'}
+                        </span>
+                        <p className="text-xs font-extrabold text-[#2B190E] line-clamp-2">
+                          {formData.productInterest || 'Custom Woodwork'}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleClearProduct}
+                      title="Remove selected product"
+                      className="p-1.5 text-[#7A6252] hover:text-red-600 hover:bg-white rounded-lg transition-colors cursor-pointer shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+
                 {error && (
                   <div
                     role="alert"
@@ -331,14 +454,30 @@ export default function ContactPage({ selectedProduct }) {
                   ></textarea>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full bg-[#3D2415] hover:bg-[#8B5E3C] text-white py-2.5 rounded-xl font-bold text-xs transition-all shadow flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-                >
-                  {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                  <span>{submitting ? 'Sending...' : t('submitBtn')}</span>
-                </button>
+                <div className="space-y-2 pt-1">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="w-full bg-[#3D2415] hover:bg-[#8B5E3C] text-white py-2.5 rounded-xl font-bold text-xs transition-all shadow flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                  >
+                    {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                    <span>{submitting ? 'Sending...' : t('submitBtn')}</span>
+                  </button>
+
+                  <a
+                    href={buildWhatsAppUrl()}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold text-xs transition-all shadow-sm flex items-center justify-center gap-2"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>
+                      {formData.productImage
+                        ? 'Send Inquiry via WhatsApp (with Image)'
+                        : 'Send Inquiry via WhatsApp'}
+                    </span>
+                  </a>
+                </div>
               </form>
             )}
           </div>
