@@ -16,7 +16,8 @@ import {
   Paperclip,
   Loader2,
   AlertTriangle,
-  ExternalLink
+  ExternalLink,
+  ArrowRight
 } from 'lucide-react';
 import { api, resolveMediaUrl } from '../../services/api';
 import {
@@ -617,9 +618,14 @@ export function OrderDetailModal({
                   {(order.statusHistory || []).map((h) => (
                     <div key={h.id} className="bg-white border border-[#E8DEC8] rounded-xl p-2.5 text-xs space-y-0.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-[#2B190E]">
-                          {h.fromStatus ? `${STATUS_MAP[h.fromStatus]?.label || h.fromStatus} → ` : ''}
-                          {STATUS_MAP[h.toStatus]?.label || h.toStatus}
+                        <span className="font-bold text-[#2B190E] inline-flex items-center gap-1 flex-wrap">
+                          {h.fromStatus && (
+                            <>
+                              <span>{STATUS_MAP[h.fromStatus]?.label || h.fromStatus}</span>
+                              <ArrowRight className="w-3 h-3 text-[#7A6252]" />
+                            </>
+                          )}
+                          <span>{STATUS_MAP[h.toStatus]?.label || h.toStatus}</span>
                         </span>
                         <span className="text-[10px] text-[#7A6252]">{formatIsoDateTime(h.changedAt)}</span>
                       </div>

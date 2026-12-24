@@ -12,7 +12,7 @@ import {
   ArrowRight,
   PhoneCall,
   DoorOpen,
-  LayoutGrid,
+  Grid2x2,
   Layers,
   Columns3,
   Trees
@@ -165,7 +165,7 @@ export default function AboutPage({ setActiveTab, onOpenInquiry }) {
             <div className="bg-white border border-[#E8DEC8] rounded-2xl p-5 shadow-sm space-y-3 flex flex-col justify-between hover:shadow-md transition-all">
               <div className="space-y-2">
                 <div className="w-10 h-10 rounded-xl bg-[#FAF4EB] text-[#8B5E3C] flex items-center justify-center border border-[#E8DEC8]">
-                  <LayoutGrid className="w-5 h-5" />
+                  <Grid2x2 className="w-5 h-5" />
                 </div>
                 <h3 className="font-bold text-sm text-[#2B190E]">{t('svcWindows')}</h3>
                 <p className="text-xs text-[#7A6252] leading-relaxed">{t('svcWindowsDesc')}</p>

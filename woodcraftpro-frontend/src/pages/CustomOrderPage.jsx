@@ -801,7 +801,7 @@ ${orderDescription.trim() || 'නැත'}`;
             {activeModal === 'howItWorks' && (
               <div className="space-y-3 text-xs text-[#7A6252]">
                 <p>1. Select door, window, staircase, pantry or custom woodwork item &amp; timber species.</p>
-                <p>2. Enter your estimated site dimensions or upload reference photos/sketches.</p>
+                <p>2. Enter your site dimensions or upload reference photos/sketches.</p>
                 <p>3. Submit your order — it is saved directly to our workshop order desk and sent via WhatsApp to our master carpenter in Kalutara for site measurement confirmation.</p>
               </div>
             )}

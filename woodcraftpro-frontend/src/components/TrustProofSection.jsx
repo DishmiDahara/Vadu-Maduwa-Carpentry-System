@@ -3,7 +3,7 @@ import {
   ShieldCheck, 
   Award, 
   Flame, 
-  BadgePercent,
+  SlidersHorizontal,
   Truck,
   Star,
   ArrowRight
@@ -65,7 +65,7 @@ export default function TrustProofSection({ onOpenCustomOrder }) {
       location: 'Colombo 07',
       project: 'Fitted Modular Pantry Kitchen',
       rating: 5,
-      comment: 'They provided clear estimated pricing beforehand and allowed us to adjust details to fit our budget. Very transparent team.',
+      comment: 'They guided us through every specification beforehand and customized each cabinet detail to fit our kitchen layout perfectly. Very transparent team.',
       date: 'June 2026'
     },
     {
@@ -121,11 +121,11 @@ export default function TrustProofSection({ onOpenCustomOrder }) {
 
           <div className="bg-white/5 border border-white/10 p-5 rounded-2xl space-y-3 hover:border-amber-500/40 transition-colors">
             <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
-              <BadgePercent className="w-6 h-6" />
+              <SlidersHorizontal className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-white">Negotiable Guidelines</h3>
+            <h3 className="text-base font-bold text-white">Custom Specifications</h3>
             <p className="text-xs text-gray-300 leading-relaxed">
-              Get an estimated range and tailor door, window or pantry specs to fit your budget.
+              Tailor door, window, staircase, or pantry timber species, polish finish, and dimensions to fit your home.
             </p>
           </div>
 

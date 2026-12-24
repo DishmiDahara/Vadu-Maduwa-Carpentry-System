@@ -1,5 +1,5 @@
 import React from 'react';
-import { DoorOpen, LayoutGrid, Layers, Columns3 } from 'lucide-react';
+import { DoorOpen, Grid2x2, Layers, Columns3 } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 export default function ServicesPage({ onOpenInquiry, setActiveTab }) {
@@ -17,7 +17,7 @@ export default function ServicesPage({ onOpenInquiry, setActiveTab }) {
       id: 2,
       title: t('svcWindows'),
       desc: t('svcWindowsDesc'),
-      icon: LayoutGrid,
+      icon: Grid2x2,
       badge: 'Glass & Frames'
     },
     {

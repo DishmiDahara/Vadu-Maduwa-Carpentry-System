@@ -68,3 +68,12 @@
 - **Navbar (`src/components/Navbar.jsx`) & `LanguageContext.jsx`**: Removed the public `Admin Portal` (`ඇඩ්මින් පිවිසුම` / `நிர்வாகி உள்நுழைவு`) button from desktop and mobile navigation so visitors no longer see an admin login button on the public navbar. Only already-authenticated admins see `Admin Desk` and `Logout`.
 - **Direct Admin URL Route (`src/App.jsx`)**: Added URL path/hash routing (`/admin` or `#/admin`) so the workshop owner can open the Staff Portal directly via URL without a public navbar link.
 - **Credential Removal (`application.properties`, `DataInitializer.java`, `JwtTokenProvider.java`)**: Removed all hardcoded DB usernames/passwords, default admin bootstrap password, and fallback JWT signing secret from source files. Configuration now relies strictly on environment variables (`SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `APP_JWT_SECRET`, `APP_ADMIN_USERNAME`, `APP_ADMIN_PASSWORD`) or local-only `application-local.properties` (ignored by git).
+
+## Global Official Icons & Complete Pricing Removal Audit
+- **Official SVG Icons (`lucide-react`)**:
+  - Verified zero emojis remain anywhere in `woodcraftpro-frontend` or `README.md`.
+  - Standardized category & service icons across [HomePage.jsx](woodcraftpro-frontend/src/pages/HomePage.jsx), [ServicesPage.jsx](woodcraftpro-frontend/src/pages/ServicesPage.jsx), and [AboutPage.jsx](woodcraftpro-frontend/src/pages/AboutPage.jsx) (`DoorOpen`, `Grid2x2`, `Layers`, `Columns3`), replacing remaining text arrow symbols (`&rarr;`, `→`) in [AdminInquiriesTab.jsx](woodcraftpro-frontend/src/components/admin/AdminInquiriesTab.jsx) and [OrderModals.jsx](woodcraftpro-frontend/src/components/admin/OrderModals.jsx) with official `ArrowRight` icons.
+  - Replaced `BadgePercent` in [TrustProofSection.jsx](woodcraftpro-frontend/src/components/TrustProofSection.jsx) with `SlidersHorizontal`.
+- **Complete Pricing/Quote Text Removal**:
+  - Updated remaining quotation/budget/pricing copy in [TrustProofSection.jsx](woodcraftpro-frontend/src/components/TrustProofSection.jsx), [HomePage.jsx](woodcraftpro-frontend/src/pages/HomePage.jsx), [CustomOrderPage.jsx](woodcraftpro-frontend/src/pages/CustomOrderPage.jsx), and all three languages (`EN`, `SI`, `TA`) in [LanguageContext.jsx](woodcraftpro-frontend/src/context/LanguageContext.jsx).
+- **Verified**: `npm --prefix woodcraftpro-frontend run build` & `lint` passed (`0` errors).

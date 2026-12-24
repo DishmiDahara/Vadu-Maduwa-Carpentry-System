@@ -14,7 +14,7 @@ import {
   Eye,
   X,
   DoorOpen,
-  LayoutGrid,
+  Grid2x2,
   Layers,
   Columns3,
   Leaf,
@@ -352,7 +352,7 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
               className="flex items-center gap-2.5 p-2 hover:bg-[#FAF4EB] rounded-xl cursor-pointer transition-colors shrink-0 group border border-transparent hover:border-[#E8DEC8]"
             >
               <div className="w-10 h-10 rounded-xl bg-[#FAF4EB] group-hover:bg-[#8B5E3C] group-hover:text-white text-[#8B5E3C] flex items-center justify-center transition-colors border border-[#E8DEC8]">
-                <LayoutGrid className="w-5 h-5" />
+                <Grid2x2 className="w-5 h-5" />
               </div>
               <div>
                 <h4 className="text-xs font-bold text-[#2B190E]">{t('svcWindows')}</h4>
@@ -658,7 +658,7 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                       }}
                       className="text-[10px] bg-[#8B5E3C] hover:bg-amber-600 text-white font-bold px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
                     >
-                      Quote This Design
+                      Inquire Design
                     </button>
                   </div>
                 </div>
@@ -731,7 +731,7 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                     onClick={() => setActiveTab('catalog')}
                     className="w-full bg-[#FAF4EB] hover:bg-[#8B5E3C] hover:text-white text-[#8B5E3C] py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer border border-[#E8DEC8]"
                   >
-                    <span>{t('inquireQuote') || 'Inquire for Quote'}</span>
+                    <span>{t('inquireQuote') || 'Inquire / Order'}</span>
                   </button>
                 </div>
               </div>
@@ -778,7 +778,7 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
             <div className="bg-[#1D1109] border border-[#3D2415] text-white rounded-2xl p-5 shadow-sm space-y-3 flex flex-col justify-between">
               <div className="space-y-2">
                 <div className="w-10 h-10 rounded-xl bg-[#2B190E] border border-[#4A2E1B] text-[#E2B784] flex items-center justify-center">
-                  <LayoutGrid className="w-5 h-5" />
+                  <Grid2x2 className="w-5 h-5" />
                 </div>
                 <h3 className="font-bold text-xs text-white">{t('svcWindows')}</h3>
                 <p className="text-[10px] text-amber-200/70">{t('svcWindowsDesc')}</p>
@@ -908,7 +908,7 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                   }}
                   className="bg-[#8B5E3C] hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>Request Quotation</span>
+                  <span>Inquire About This Door</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -993,7 +993,7 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                   }}
                   className="bg-[#8B5E3C] hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>Request Quotation</span>
+                  <span>Inquire About This Pantry</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -1079,7 +1079,7 @@ export default function HomePage({ setActiveTab, onSelectProductForQuote, onOpen
                   }}
                   className="bg-[#8B5E3C] hover:bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                 >
-                  <span>Request Quotation</span>
+                  <span>Inquire About This Staircase</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>

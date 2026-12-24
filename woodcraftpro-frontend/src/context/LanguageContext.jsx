@@ -14,7 +14,7 @@ const translations = {
     contact: 'Contact Us',
     customOrder: 'Custom Carpentry Order',
     feedback: 'Client Feedback',
-    requestQuote: 'Request Quote',
+    requestQuote: 'Submit Inquiry',
     callUs: 'Call Us',
     adminDesk: 'Admin Desk',
     
@@ -211,7 +211,7 @@ const translations = {
     contact: 'සම්බන්ධ වන්න',
     customOrder: 'අභිරුචි ඇණවුම්',
     feedback: 'පාරිභෝගික අදහස්',
-    requestQuote: 'මිල ගණන් ලබාගන්න',
+    requestQuote: 'විමසීම් යොමු කරන්න',
     callUs: 'අමතන්න',
     adminDesk: 'ඇඩ්මින් පාලකය',
     
@@ -408,7 +408,7 @@ const translations = {
     contact: 'தொடர்புகொள்ள',
     customOrder: 'விருப்ப தச்சு ஆர்டர்',
     feedback: 'கருத்துகள்',
-    requestQuote: 'விலை கேட்க',
+    requestQuote: 'விசாரிக்கவும்',
     callUs: 'அழைக்க',
     adminDesk: 'நிர்வாகி பகுதி',
     

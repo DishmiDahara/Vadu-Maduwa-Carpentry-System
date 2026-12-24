@@ -6,6 +6,7 @@ import {
   Send,
   Trash2,
   Download,
+  ArrowRight,
   ArrowRightCircle,
   MessageSquare,
   Save,
@@ -275,9 +276,10 @@ export default function AdminInquiriesTab({ inquiries = [], onRefresh, onInspect
                     <button
                       type="button"
                       onClick={() => onInspectOrder(inq.convertedOrderId)}
-                      className="w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer"
+                      className="w-full py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      View Linked Custom Order &rarr;
+                      <span>View Linked Custom Order</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   ) : (
                     <button
