@@ -9,11 +9,12 @@ export default function Footer({ setActiveTab }) {
   const { t } = useLanguage();
   const { settings } = useWorkshopSettings();
 
-  const waNumber = normalizeSriLankaPhone(settings.whatsapp || '94763288611', '94763288611');
+  const waNumber = normalizeSriLankaPhone(settings.whatsapp || settings.phone || '94763288611', '94763288611');
   const waDisplay = formatSriLankaLocalPhone(waNumber);
   const phoneDisplay = settings.officePhone
-    ? `${settings.phone || '077 376 9849'} / ${settings.officePhone}`
-    : (settings.phone || '077 376 9849');
+    ? `${settings.phone || '076 328 8611'} / ${settings.officePhone}`
+    : (settings.phone || '076 328 8611');
+  const showSeparateWa = waDisplay && formatSriLankaLocalPhone(settings.phone || '076 328 8611') !== waDisplay;
 
   return (
     <footer className="bg-[#1D1109] text-amber-100/80 pt-12 pb-8 border-t border-[#3D2415]">
@@ -108,17 +109,19 @@ export default function Footer({ setActiveTab }) {
                 <Phone className="w-4 h-4 text-amber-400 shrink-0" />
                 <span>{phoneDisplay}</span>
               </li>
-              <li className="flex items-center gap-2.5">
-                <MessageCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                <a
-                  href={`https://wa.me/${waNumber}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="hover:text-amber-400 transition-colors"
-                >
-                  {waDisplay} (WhatsApp)
-                </a>
-              </li>
+              {showSeparateWa && (
+                <li className="flex items-center gap-2.5">
+                  <MessageCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <a
+                    href={`https://wa.me/${waNumber}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-amber-400 transition-colors"
+                  >
+                    {waDisplay} (WhatsApp)
+                  </a>
+                </li>
+              )}
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-amber-400 shrink-0" />
                 <span>{settings.email || 'info@wadumaduwa.lk'}</span>

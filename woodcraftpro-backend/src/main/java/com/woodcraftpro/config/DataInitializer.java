@@ -85,7 +85,7 @@ public class DataInitializer implements CommandLineRunner {
             WorkshopSettings settings = WorkshopSettings.builder()
                     .workshopName("වඩු මඩුව (Wadu Maduwa Carpentry Workshop)")
                     .tagline("Master Carpentry & Architectural Woodwork Since 1996")
-                    .phone("077 376 9849")
+                    .phone("076 328 8611")
                     .officePhone("034 228 5162")
                     .whatsapp("94763288611")
                     .email("info@wadumaduwa.lk")
@@ -99,12 +99,20 @@ public class DataInitializer implements CommandLineRunner {
                     .build();
             settingsRepository.save(settings);
         } else {
-            // Migrate legacy default WhatsApp number to 0763288611 if unchanged
+            // Migrate legacy default contact/WhatsApp number to 0763288611 if unchanged
             List<WorkshopSettings> existing = settingsRepository.findAll();
             if (!existing.isEmpty()) {
                 WorkshopSettings s = existing.get(0);
+                boolean changed = false;
+                if ("077 376 9849".equals(s.getPhone()) || "0773769849".equals(s.getPhone())) {
+                    s.setPhone("076 328 8611");
+                    changed = true;
+                }
                 if ("94773769849".equals(s.getWhatsapp())) {
                     s.setWhatsapp("94763288611");
+                    changed = true;
+                }
+                if (changed) {
                     settingsRepository.save(s);
                 }
             }

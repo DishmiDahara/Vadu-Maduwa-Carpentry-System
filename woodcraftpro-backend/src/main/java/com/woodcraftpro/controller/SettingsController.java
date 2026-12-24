@@ -69,7 +69,7 @@ public class SettingsController {
         return settingsRepository.save(WorkshopSettings.builder()
                 .workshopName("වඩු මඩුව (Wadu Maduwa Carpentry Workshop)")
                 .tagline("Master Carpentry & Architectural Woodwork Since 1996")
-                .phone("077 376 9849")
+                .phone("076 328 8611")
                 .officePhone("034 228 5162")
                 .whatsapp("94763288611")
                 .email("info@wadumaduwa.lk")

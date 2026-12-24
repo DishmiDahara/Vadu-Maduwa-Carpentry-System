@@ -159,7 +159,7 @@ export default function ContactPage({ selectedProduct, onClearSelectedProduct })
     window.open(settings.mapsUrl || 'https://maps.app.goo.gl/yzoz7pPtRuo15tSK6', '_blank', 'noopener,noreferrer');
   };
 
-  const phoneClean = (settings.phone || '0773769849').replace(/\s+/g, '');
+  const phoneClean = (settings.phone || '0763288611').replace(/\s+/g, '');
   const previewImageSrc = resolveMediaUrl(formData.productImage);
 
   return (
@@ -205,20 +205,23 @@ export default function ContactPage({ selectedProduct, onClearSelectedProduct })
               <div>
                 <h4 className="text-xs font-bold text-[#2B190E]">{t('phoneWhatsapp')}</h4>
                 <p className="text-xs text-[#7A6252] mt-0.5 font-semibold">
-                  <a
-                    href={`https://wa.me/${normalizeSriLankaPhone(settings.whatsapp || '94763288611', '94763288611')}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="hover:text-emerald-700 text-emerald-800"
-                  >
-                    {formatSriLankaLocalPhone(settings.whatsapp || '94763288611')} (WhatsApp)
-                  </a>
-                </p>
-                <p className="text-xs text-[#7A6252] mt-0.5 font-semibold">
                   <a href={`tel:${phoneClean}`} className="hover:text-[#8B5E3C]">
-                    {settings.phone || '077 376 9849'} (Hotline)
+                    {settings.phone || '076 328 8611'} (Hotline / WhatsApp)
                   </a>
                 </p>
+                {settings.whatsapp &&
+                  formatSriLankaLocalPhone(settings.whatsapp) !== formatSriLankaLocalPhone(settings.phone || '076 328 8611') && (
+                    <p className="text-xs text-[#7A6252] mt-0.5 font-semibold">
+                      <a
+                        href={`https://wa.me/${normalizeSriLankaPhone(settings.whatsapp, '94763288611')}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="hover:text-emerald-700 text-emerald-800"
+                      >
+                        {formatSriLankaLocalPhone(settings.whatsapp)} (WhatsApp)
+                      </a>
+                    </p>
+                  )}
                 {settings.officePhone && (
                   <p className="text-xs text-[#7A6252] font-semibold">
                     <a href={`tel:${settings.officePhone.replace(/\s+/g, '')}`} className="hover:text-[#8B5E3C]">
@@ -401,7 +404,7 @@ export default function ContactPage({ selectedProduct, onClearSelectedProduct })
                           className="bg-white hover:bg-[#FAF4EB] text-[#2B190E] border border-[#E8DEC8] py-2 px-3 rounded-lg font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <Phone className="w-3.5 h-3.5 text-[#8B5E3C]" />
-                          <span>Call {settings.phone || '077 376 9849'}</span>
+                          <span>Call {settings.phone || '076 328 8611'}</span>
                         </a>
                       </div>
                     )}

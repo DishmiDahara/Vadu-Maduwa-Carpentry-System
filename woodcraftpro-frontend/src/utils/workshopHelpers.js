@@ -227,7 +227,7 @@ export function printJobCard(order, workshopSettings, resolveMediaUrl) {
   <div class="header">
     <div>
       <div class="brand">${esc(workshopSettings?.workshopName || 'වඩු මඩුව | Wadu Maduwa Carpentry Workshop')}</div>
-      <div class="sub">${esc(workshopSettings?.address || 'Rendapala, Dodangoda, Kalutara')} &bull; ${esc(workshopSettings?.phone || '077 376 9849')}</div>
+      <div class="sub">${esc(workshopSettings?.address || 'Rendapala, Dodangoda, Kalutara')} &bull; ${esc(workshopSettings?.phone || '076 328 8611')}</div>
       <div class="sub">WORKSHOP PRODUCTION JOB CARD (SPECIFICATIONS ONLY)</div>
     </div>
     <div>
