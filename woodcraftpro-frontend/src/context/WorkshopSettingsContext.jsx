@@ -7,7 +7,7 @@ export const DEFAULT_WORKSHOP_SETTINGS = {
   tagline: 'Master Carpentry & Architectural Woodwork Since 1996',
   phone: '077 376 9849',
   officePhone: '034 228 5162',
-  whatsapp: '94773769849',
+  whatsapp: '94763288611',
   email: 'info@wadumaduwa.lk',
   address: 'Rendapala, Dodangoda, Kalutara, Sri Lanka',
   mapsUrl: 'https://maps.app.goo.gl/yzoz7pPtRuo15tSK6',

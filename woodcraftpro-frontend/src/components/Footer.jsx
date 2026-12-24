@@ -2,14 +2,15 @@ import React from 'react';
 import { Phone, Mail, MapPin, Clock, MessageCircle, Share2, Globe } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useWorkshopSettings } from '../context/WorkshopSettingsContext';
-import { normalizeSriLankaPhone } from '../utils/workshopHelpers';
+import { normalizeSriLankaPhone, formatSriLankaLocalPhone } from '../utils/workshopHelpers';
 import logoImg from '../assets/logo.png';
 
 export default function Footer({ setActiveTab }) {
   const { t } = useLanguage();
   const { settings } = useWorkshopSettings();
 
-  const waNumber = normalizeSriLankaPhone(settings.whatsapp || settings.phone, '94773769849');
+  const waNumber = normalizeSriLankaPhone(settings.whatsapp || '94763288611', '94763288611');
+  const waDisplay = formatSriLankaLocalPhone(waNumber);
   const phoneDisplay = settings.officePhone
     ? `${settings.phone || '077 376 9849'} / ${settings.officePhone}`
     : (settings.phone || '077 376 9849');
@@ -106,6 +107,17 @@ export default function Footer({ setActiveTab }) {
               <li className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-amber-400 shrink-0" />
                 <span>{phoneDisplay}</span>
+              </li>
+              <li className="flex items-center gap-2.5">
+                <MessageCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                <a
+                  href={`https://wa.me/${waNumber}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hover:text-amber-400 transition-colors"
+                >
+                  {waDisplay} (WhatsApp)
+                </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-amber-400 shrink-0" />

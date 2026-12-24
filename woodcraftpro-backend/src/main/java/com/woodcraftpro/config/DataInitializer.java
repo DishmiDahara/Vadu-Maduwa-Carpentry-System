@@ -87,7 +87,7 @@ public class DataInitializer implements CommandLineRunner {
                     .tagline("Master Carpentry & Architectural Woodwork Since 1996")
                     .phone("077 376 9849")
                     .officePhone("034 228 5162")
-                    .whatsapp("94773769849")
+                    .whatsapp("94763288611")
                     .email("info@wadumaduwa.lk")
                     .address("Rendapala, Dodangoda, Kalutara, Sri Lanka")
                     .mapsUrl("https://maps.app.goo.gl/yzoz7pPtRuo15tSK6")
@@ -98,6 +98,16 @@ public class DataInitializer implements CommandLineRunner {
                     .whatsappTemplatesJson(defaultTemplates)
                     .build();
             settingsRepository.save(settings);
+        } else {
+            // Migrate legacy default WhatsApp number to 0763288611 if unchanged
+            List<WorkshopSettings> existing = settingsRepository.findAll();
+            if (!existing.isEmpty()) {
+                WorkshopSettings s = existing.get(0);
+                if ("94773769849".equals(s.getWhatsapp())) {
+                    s.setWhatsapp("94763288611");
+                    settingsRepository.save(s);
+                }
+            }
         }
 
         // 4. Seed default categories if empty

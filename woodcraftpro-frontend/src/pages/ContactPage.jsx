@@ -15,7 +15,7 @@ import {
 import { useLanguage } from '../context/LanguageContext';
 import { useWorkshopSettings } from '../context/WorkshopSettingsContext';
 import { api, resolveMediaUrl, resolveAbsoluteMediaUrl } from '../services/api';
-import { normalizeSriLankaPhone } from '../utils/workshopHelpers';
+import { normalizeSriLankaPhone, formatSriLankaLocalPhone } from '../utils/workshopHelpers';
 
 export default function ContactPage({ selectedProduct, onClearSelectedProduct }) {
   const { t } = useLanguage();
@@ -60,7 +60,7 @@ export default function ContactPage({ selectedProduct, onClearSelectedProduct })
   }, [selectedProduct]);
 
   const buildWhatsAppUrl = (snapshot = formData) => {
-    const workshopWa = normalizeSriLankaPhone(settings.whatsapp || settings.phone, '94773769849');
+    const workshopWa = normalizeSriLankaPhone(settings.whatsapp || '94763288611', '94763288611');
     const absImageUrl = resolveAbsoluteMediaUrl(snapshot.productImage);
     const hasProduct = Boolean((snapshot.productInterest || '').trim() || absImageUrl);
 
@@ -205,8 +205,18 @@ export default function ContactPage({ selectedProduct, onClearSelectedProduct })
               <div>
                 <h4 className="text-xs font-bold text-[#2B190E]">{t('phoneWhatsapp')}</h4>
                 <p className="text-xs text-[#7A6252] mt-0.5 font-semibold">
+                  <a
+                    href={`https://wa.me/${normalizeSriLankaPhone(settings.whatsapp || '94763288611', '94763288611')}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hover:text-emerald-700 text-emerald-800"
+                  >
+                    {formatSriLankaLocalPhone(settings.whatsapp || '94763288611')} (WhatsApp)
+                  </a>
+                </p>
+                <p className="text-xs text-[#7A6252] mt-0.5 font-semibold">
                   <a href={`tel:${phoneClean}`} className="hover:text-[#8B5E3C]">
-                    {settings.phone || '077 376 9849'} (Hotline / WhatsApp)
+                    {settings.phone || '077 376 9849'} (Hotline)
                   </a>
                 </p>
                 {settings.officePhone && (

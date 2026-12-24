@@ -87,10 +87,10 @@ export const DEFAULT_WHATSAPP_TEMPLATES = {
   CANCELLED: 'Ayubowan {name}, your order {orderNumber} has been cancelled ({reason}). Contact us anytime if you wish to reorder.'
 };
 
-export function normalizeSriLankaPhone(raw) {
-  if (!raw) return '';
+export function normalizeSriLankaPhone(raw, fallback = '') {
+  if (!raw) return fallback;
   let digits = String(raw).replace(/\D+/g, '');
-  if (!digits) return '';
+  if (!digits) return fallback;
   if (digits.startsWith('0094')) {
     digits = digits.slice(2);
   } else if (digits.startsWith('0') && digits.length === 10) {
@@ -98,7 +98,19 @@ export function normalizeSriLankaPhone(raw) {
   } else if (!digits.startsWith('94') && digits.length === 9) {
     digits = '94' + digits;
   }
-  return digits;
+  return digits || fallback;
+}
+
+export function formatSriLankaLocalPhone(raw) {
+  const normalized = normalizeSriLankaPhone(raw);
+  if (!normalized) return raw || '';
+  const local = normalized.startsWith('94') && normalized.length === 11
+    ? `0${normalized.slice(2)}`
+    : normalized;
+  if (local.length === 10) {
+    return `${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`;
+  }
+  return raw || local;
 }
 
 export function buildWhatsAppUrl(phone, text = '') {

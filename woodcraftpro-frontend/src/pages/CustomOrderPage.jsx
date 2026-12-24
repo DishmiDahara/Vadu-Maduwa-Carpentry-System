@@ -244,7 +244,7 @@ ${dateLine}${imageLine}
 *විශේෂ සටහන / Description:*
 ${orderDescription.trim() || 'නැත'}`;
 
-    const workshopWa = normalizeSriLankaPhone(settings.whatsapp || settings.phone, '94773769849');
+    const workshopWa = normalizeSriLankaPhone(settings.whatsapp || '94763288611', '94763288611');
     const whatsappUrl = `https://wa.me/${workshopWa}?text=${encodeURIComponent(message)}`;
 
     setTimeout(() => {
